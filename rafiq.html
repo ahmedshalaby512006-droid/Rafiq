@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>رفيق (Rafiq) — منظومة الرعاية الصحية الذكية</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            },
+            medical: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    /* Elderly Mode Overrides */
+    .elderly-mode {
+      font-size: 1.2rem !important;
+      line-height: 1.75 !important;
+    }
+    .elderly-mode h1, .elderly-mode h2, .elderly-mode h3 {
+      font-size: 1.45rem !important;
+      font-weight: 800 !important;
+    }
+    .elderly-mode p, .elderly-mode span, .elderly-mode label {
+      font-size: 1.12rem !important;
+    }
+    .elderly-mode button {
+      min-height: 52px !important;
+      font-size: 1.15rem !important;
+      font-weight: 700 !important;
+      padding-top: 0.75rem !important;
+      padding-bottom: 0.75rem !important;
+    }
+    .elderly-mode .elderly-hide {
+      display: none !important;
+    }
+    .elderly-mode .elderly-card {
+      border-width: 2px !important;
+      border-color: #0f766e !important;
+      padding: 1.25rem !important;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .phone-frame {
+      box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.18), 0 0 0 8px #1e293b;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      70% { transform: scale(1.15); opacity: 0; }
+      100% { transform: scale(1.15); opacity: 0; }
+    }
+    .mic-pulse {
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .chat-bubble { max-width: 88%; border-radius: 1.15rem; padding: .75rem .9rem; font-size: .78rem; line-height: 1.8; }
+    .chat-user { background:#0f766e; color:white; border-bottom-right-radius:.3rem; margin-right:auto; }
+    .chat-assistant { background:white; color:#0f172a; border:1px solid #e2e8f0; border-bottom-left-radius:.3rem; margin-left:auto; }
+    .soft-grid { background-image: radial-gradient(#cbd5e1 0.7px, transparent 0.7px); background-size: 14px 14px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Control Bar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-teal-500 flex items-center justify-center shadow-inner">
+          <i data-lucide="heart-pulse" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight">رفيق</span>
+            <span class="text-xs bg-teal-500/20 text-teal-300 border border-teal-500/30 px-2 py-0.5 rounded-full font-semibold">Rafiq Prototype</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">منظومة صحية ذكية تربط المريض بالطبيب وتضمن استمرارية الرعاية</p>
+        </div>
+      </div>
+
+      <!-- View Switcher -->
+      <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700" role="tablist">
+        <button id="btn-view-patient" class="view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-teal-600 text-white">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span>تطبيق المريض</span>
+        </button>
+        <button id="btn-view-doctor" class="view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="stethoscope" class="w-4 h-4"></i>
+          <span>واجهة الطبيب</span>
+        </button>
+        <button id="btn-view-split" class="view-tab hidden lg:flex px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="columns-2" class="w-4 h-4"></i>
+          <span>العرض المزدوج</span>
+        </button>
+      </div>
+
+      <!-- Global Simulation Toggles -->
+      <div class="flex items-center gap-2">
+        <button id="btn-toggle-offline" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25">
+          <span id="offline-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="offline-label">متصل بالإنترنت</span>
+        </button>
+        <button id="btn-reset-demo" title="إعادة ضبط البيانات التجريبية" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Offline Status Banner (visible when offline) -->
+  <div id="global-offline-banner" class="hidden bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold py-2 px-4 text-center shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2">
+      <i data-lucide="wifi-off" class="w-4 h-4"></i>
+      <span>وضع عدم الاتصال (Offline Mode): الملف الطبي، التذكيرات المحلية، تسجيل الأدوية، والتسجيلات الصوتية المحفوظة تعمل بشكل كامل. التحليل الذكي المتقدم غير متاح في هذه المحاكاة دون اتصال؛ تظل البيانات المحلية متاحة.</span>
+      <span id="pending-sync-badge" class="hidden bg-slate-900 text-amber-300 px-2 py-0.5 rounded-full text-xs"></span>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6">
+    <div id="workspace-grid" class="grid grid-cols-1 gap-6 items-start">
+
+      <!-- ==================== PATIENT APP PANEL ==================== -->
+      <section id="patient-panel" class="w-full flex flex-col items-center">
+        <!-- Quick Patient Simulator Controls -->
+        <div class="w-full max-w-[430px] mb-3 flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm">
+          <button id="btn-toggle-elderly" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span id="elderly-btn-text">تفعيل وضع كبار السن</span>
+          </button>
+          <button id="btn-sim-reminder" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 transition flex items-center gap-1.5">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            <span>محاكاة تنبيه الآن</span>
+          </button>
+        </div>
+
+        <!-- Mobile Device Frame -->
+        <div id="patient-phone" class="w-full max-w-[430px] bg-slate-50 rounded-[2.2rem] phone-frame overflow-hidden flex flex-col border border-slate-200 min-h-[760px] max-h-[840px]">
+          <!-- Mobile Status Bar -->
+          <div class="bg-teal-700 text-white px-5 pt-3 pb-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold text-sm">أم</div>
+              <div>
+                <div class="text-sm font-bold leading-tight">أحمد محمود</div>
+                <div class="text-[11px] text-teal-100 flex items-center gap-1">
+                  <span id="patient-sync-status">ملف محلي على الجهاز</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="patient-elderly-badge" class="hidden bg-amber-300 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">وضع كبار السن</span>
+              <button id="btn-patient-voice-summary" title="قراءة الصفحة الحالية صوتيًا بالـ AI Agent" class="px-2.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 transition flex items-center gap-1.5 text-xs font-bold">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                <span>اقرأ الصفحة</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live AI Voice Readout Bar -->
+          <div id="voice-readout-bar" class="hidden bg-teal-950 text-teal-50 px-4 py-2 text-xs flex items-center justify-between gap-2 border-b border-teal-800">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="audio-lines" class="w-4 h-4 text-teal-300 shrink-0 animate-pulse"></i>
+              <span id="voice-readout-text" class="truncate font-semibold"></span>
+            </div>
+            <button id="btn-stop-voice" class="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold shrink-0">إيقاف</button>
+          </div>
+
+          <!-- Mobile Scrollable Content -->
+          <div id="patient-content" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <!-- Rendered dynamically by JS -->
+          </div>
+
+          <!-- Mobile Bottom Navigation -->
+          <nav class="bg-white border-t border-slate-200 px-1.5 py-2 grid grid-cols-5 gap-1 text-center">
+            <button data-ptab="home" class="ptab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-700 bg-teal-50 font-bold text-[10px] transition"><i data-lucide="calendar-clock" class="w-5 h-5 mb-0.5"></i><span>اليوم</span></button>
+            <button data-ptab="assistant" class="ptab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold text-[10px] transition"><i data-lucide="message-circle" class="w-5 h-5 mb-0.5"></i><span>المساعد</span></button>
+            <button data-ptab="record" class="ptab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold text-[10px] transition"><i data-lucide="folder-heart" class="w-5 h-5 mb-0.5"></i><span>الملف الطبي</span></button>
+            <button data-ptab="scan" class="ptab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold text-[10px] transition"><i data-lucide="file-up" class="w-5 h-5 mb-0.5"></i><span>المستندات</span></button>
+            <button data-ptab="privacy" class="ptab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold text-[10px] transition"><i data-lucide="shield-check" class="w-5 h-5 mb-0.5"></i><span>الخصوصية</span></button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- ==================== DOCTOR INTERFACE PANEL ==================== -->
+      <section id="doctor-panel" class="hidden w-full bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <!-- Doctor Header -->
+        <div class="bg-gradient-to-l from-slate-900 to-slate-800 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center">
+              <i data-lucide="user-round-check" class="w-6 h-6 text-blue-300"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-extrabold text-base sm:text-lg">واجهة الطبيب — د. سارة المنشاوي</h2>
+                <span class="text-[11px] bg-blue-500/20 text-blue-200 px-2 py-0.5 rounded-full border border-blue-400/30">باطنة وغدد صماء</span>
+              </div>
+              <p class="text-xs text-slate-300">ملف المريض: أحمد محمود (58 عامًا) — <span id="doc-access-badge" class="text-emerald-300 font-semibold">صلاحية وصول نشطة بموافقة المريض</span></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-dtab="summary" class="dtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white transition">ملخص 30 ثانية</button>
+            <button data-dtab="instruct" class="dtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600 transition">إدخال التعليمات و AI Agent</button>
+            <button data-dtab="adherence" class="dtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600 transition">الالتزام والتحاليل</button>
+            <button data-dtab="documents" class="dtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600 transition">مستندات المريض</button>
+          </div>
+        </div>
+
+        <!-- Doctor Dynamic Body -->
+        <div id="doctor-content" class="p-4 sm:p-6 space-y-5 bg-slate-50/50 min-h-[700px]">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- In-Page Modal Container -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-box" class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 id="modal-title" class="font-extrabold text-slate-900 text-base"></h3>
+        <button id="modal-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 max-h-[75vh] overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== INITIAL GROUNDED STATE ====================
+      function getInitialState() {
+        return {
+          viewMode: 'patient', // 'patient' | 'doctor' | 'split'
+          isOffline: false,
+          elderlyMode: false,
+          patientTab: 'home', // 'home' | 'assistant' | 'record' | 'scan' | 'privacy'
+          doctorTab: 'summary', // 'summary' | 'instruct' | 'adherence' | 'documents'
+          recordFilter: 'all',
+          pendingSyncCount: 0,
+          lastSyncTime: 'اليوم 02:10 ص',
+
+          patient: {
+            name: 'أحمد محمود',
+            age: 58,
+            bloodType: 'O+',
+            chronic: ['السكري من النوع الثاني', 'ارتفاع ضغط الدم'],
+            allergies: ['البنسلين (Penicillin)'],
+          },
+
+          // Medications (Current + Stopped)
+          medications: [
+            {
+              id: 'med-1',
+              name: 'جلوكوفاج (Glucophage)',
+              dose: '500 ملجم',
+              frequency: 'مرتين يوميًا',
+              timing: 'بعد الإفطار والعشاء',
+              duration: 'مستمر',
+              status: 'current',
+              startDate: '2026-09-01',
+              endDate: null,
+              source: 'معتمد من الطبيب',
+              prescribedBy: 'د. سارة المنشاوي',
+            },
+            {
+              id: 'med-2',
+              name: 'كونكور (Concor)',
+              dose: '5 ملجم',
+              frequency: 'مرة يوميًا',
+              timing: 'صباحًا قبل الإفطار',
+              duration: 'مستمر',
+              status: 'current',
+              startDate: '2026-08-15',
+              endDate: null,
+              source: 'معتمد من الطبيب',
+              prescribedBy: 'د. سارة المنشاوي',
+            },
+            {
+              id: 'med-3',
+              name: 'أوجمنتين (Augmentin)',
+              dose: '1 جم',
+              frequency: 'كل 12 ساعة',
+              timing: 'بعد الأكل',
+              duration: '7 أيام',
+              status: 'stopped',
+              startDate: '2026-10-02',
+              endDate: '2026-10-09',
+              source: 'معتمد من الطبيب',
+              prescribedBy: 'د. خالد عبد الرحمن',
+            }
+          ],
+
+          // Today's Reminders & Adherence Log
+          reminders: [
+            {
+              id: 'rem-1',
+              medId: 'med-2',
+              medName: 'كونكور (Concor)',
+              dose: '5 ملجم',
+              scheduledTime: '08:00 ص',
+              instruction: 'قبل الإفطار بنصف ساعة',
+              status: 'taken', // 'taken' | 'missed' | 'snoozed' | 'unanswered'
+              respondedAt: '08:05 ص',
+              audioCached: true,
+            },
+            {
+              id: 'rem-2',
+              medId: 'med-1',
+              medName: 'جلوكوفاج (Glucophage)',
+              dose: '500 ملجم',
+              scheduledTime: '09:00 ص',
+              instruction: 'بعد الإفطار مباشرة',
+              status: 'unanswered',
+              respondedAt: null,
+              audioCached: true,
+            },
+            {
+              id: 'rem-3',
+              medId: 'med-1',
+              medName: 'جلوكوفاج (Glucophage)',
+              dose: '500 ملجم',
+              scheduledTime: '09:00 م',
+              instruction: 'بعد العشاء مباشرة',
+              status: 'snoozed',
+              respondedAt: 'تأجيل 30 دقيقة',
+              audioCached: true,
+            }
+          ],
+
+          // Weekly Adherence Summary (Self-reported)
+          adherenceStats: {
+            taken: 18,
+            missed: 2,
+            snoozed: 2,
+            unanswered: 2,
+          },
+
+          // Labs & Radiology
+          labs: [
+            {
+              id: 'lab-1',
+              name: 'السكر التراكمي (HbA1c)',
+              value: 6.9,
+              unit: '%',
+              refRange: '4.0 - 5.6 % (الهدف < 7.0%)',
+              date: '2026-12-01',
+              status: 'مرتفع قليلاً',
+              history: [
+                { date: '2026-06-01', value: 8.1 },
+                { date: '2026-09-01', value: 7.4 },
+                { date: '2026-12-01', value: 6.9 },
+              ],
+              sourceDoc: 'معمل البرج — تقرير #4419'
+            },
+            {
+              id: 'lab-2',
+              name: 'صورة دم كاملة — الهيموجلوبين (Hb)',
+              value: 13.4,
+              unit: 'g/dL',
+              refRange: '13.0 - 17.0 g/dL',
+              date: '2026-11-15',
+              status: 'طبيعي',
+              history: [
+                { date: '2026-06-01', value: 12.6 },
+                { date: '2026-09-01', value: 13.0 },
+                { date: '2026-11-15', value: 13.4 },
+              ],
+              sourceDoc: 'معمل المختبر — تقرير #8821'
+            }
+          ],
+
+          // Upcoming Tasks (Labs, Radiology, Follow-ups)
+          tasks: [
+            {
+              id: 'task-1',
+              type: 'follow_up',
+              title: 'موعد مراجعة د. سارة المنشاوي',
+              dueDate: '2026-12-25',
+              note: 'مراجعة نتائج السكر التراكمي وضغط الدم',
+              completed: false,
+              linkedDoc: null,
+            }
+          ],
+
+          // Chronological Medical Timeline
+          timeline: [
+            {
+              id: 'tl-1',
+              category: 'lab',
+              date: '2026-12-01',
+              title: 'نتيجة تحليل السكر التراكمي (HbA1c: 6.9%)',
+              detail: 'تحسن ملحوظ مقارنة بـ 7.4% في سبتمبر.',
+              source: 'مضاف من المريض (مسح ذكي)',
+              docRef: 'lab-1'
+            },
+            {
+              id: 'tl-2',
+              category: 'visit',
+              date: '2026-11-15',
+              title: 'زيارة متابعة — د. سارة المنشاوي',
+              detail: 'الاستمرار على جلوكوفاج 500 ملجم وكونكور 5 ملجم مع متابعة قياس الضغط.',
+              source: 'معتمد من الطبيب',
+              docRef: 'med-1'
+            },
+            {
+              id: 'tl-3',
+              category: 'radiology',
+              date: '2026-10-05',
+              title: 'تقرير أشعة عادية على الصدر',
+              detail: 'النتيجة سليمة، لا توجد التهابات نشطة.',
+              source: 'مضاف من المريض',
+              docRef: null
+            },
+            {
+              id: 'tl-4',
+              category: 'prescription',
+              date: '2026-10-02',
+              title: 'روشتة مضاد حيوي — د. خالد عبد الرحمن',
+              detail: 'أوجمنتين 1 جم كل 12 ساعة لمدة 7 أيام (تم الإيقاف بعد انتهاء المدة).',
+              source: 'معتمد من الطبيب',
+              docRef: 'med-3'
+            }
+          ],
+
+          // Family Sharing & Privacy
+          familyMembers: [
+            {
+              id: 'fam-1',
+              name: 'مريم أحمد',
+              relation: 'الابنة',
+              enabled: true,
+              perms: {
+                schedule: true,
+                reminders: true,
+                appointments: true,
+              }
+            }
+          ],
+          doctorAccess: {
+            active: true,
+            doctorName: 'د. سارة المنشاوي',
+            duration: '7 أيام',
+            sharedSections: {
+              chronic: true,
+              meds: true,
+              labs: true,
+              adherence: true,
+            }
+          },
+          auditLog: [
+            { time: 'اليوم 02:05 ص', actor: 'د. سارة المنشاوي', action: 'اطّلعت على ملخص 30 ثانية وسجل الأدوية' },
+            { time: 'أمس 09:15 م', actor: 'مريم أحمد (الأسرة)', action: 'تابعت جدول أدوية المساء' },
+            { time: '2026-12-01', actor: 'أحمد محمود', action: 'رفع نتيجة السكر التراكمي وتم تشفيرها محليًا' }
+          ],
+
+          documents: [
+            { id:'doc-1', name:'تقرير السكر التراكمي', type:'تحليل', date:'2026-12-01', source:'معمل البرج', summary:'يتضمن التقرير نتيجة HbA1c بقيمة 6.9% والنطاق المرجعي كما ورد بالمستند.', status:'معتمد للمراجعة', owner:'د. سارة المنشاوي' },
+            { id:'doc-2', name:'تقرير صورة دم كاملة', type:'تحليل', date:'2026-11-15', source:'معمل المختبر', summary:'يتضمن التقرير قياسات صورة الدم، ومنها الهيموجلوبين 13.4 g/dL.', status:'معتمد للمراجعة', owner:'د. سارة المنشاوي' },
+            { id:'doc-3', name:'تقرير أشعة الصدر', type:'أشعة', date:'2026-10-05', source:'مركز الأشعة', summary:'ملخص نص التقرير المحفوظ؛ يمكن الرجوع إلى المستند الأصلي.', status:'مضاف للملف', owner:'د. خالد عبد الرحمن' }
+          ],
+          assistantMessages: [
+            { role:'assistant', text:'أهلًا بك. أقدر أساعدك في فهم التقارير المسجلة في ملفك، وتلخيصها ومقارنة النتائج عبر الوقت. إجاباتي تعتمد على المعلومات المسجلة ومصادرها، ولا أقدم تشخيصًا أو أغيّر العلاج.' }
+          ],
+          // AI Scanner Draft State
+          scanner: {
+            mode: 'prescription', // 'prescription' | 'lab' | 'radiology'
+            isProcessing: false,
+            extractedDraft: null,
+          },
+
+          // Doctor AI Agent Draft State
+          doctorDraft: {
+            inputText: 'الدواء ده مرتين يوميًا بعد الأكل لمدة أسبوع، وبعد 15 يوم يعمل تحليل صورة دم، ويراجعني بعد ظهور النتيجة.',
+            isListening: false,
+            parsedPlan: null,
+            needsClarification: [],
+          }
+        };
+      }
+
+      let state = getInitialState();
+      let chartInstances = {};
+
+      // ==================== UTILITIES (TOASTS, MODAL, SPEECH, SYNC) ====================
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          success: 'bg-emerald-700 text-white border-emerald-500',
+          warning: 'bg-amber-500 text-slate-950 border-amber-400',
+          error: 'bg-rose-700 text-white border-rose-500',
+          info: 'bg-slate-800 text-white border-slate-600'
+        };
+        const el = document.createElement('div');
+        el.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+        el.innerHTML = `<span>${msg}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 3400);
+      }
+
+      function openModal(title, htmlContent) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = htmlContent;
+        document.getElementById('modal-backdrop').classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeModal() {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+      }
+
+      let voiceBarTimer = null;
+      function stopVoice() {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        const bar = document.getElementById('voice-readout-bar');
+        if (bar) bar.classList.add('hidden');
+        if (voiceBarTimer) clearTimeout(voiceBarTimer);
+      }
+
+      function speakArabic(text) {
+        stopVoice();
+        const bar = document.getElementById('voice-readout-bar');
+        const barText = document.getElementById('voice-readout-text');
+        if (bar && barText) {
+          barText.textContent = text;
+          bar.classList.remove('hidden');
+        }
+        if ('speechSynthesis' in window) {
+          try {
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'ar-EG';
+            utter.rate = 0.95;
+            utter.onend = () => { if (bar) bar.classList.add('hidden'); };
+            utter.onerror = () => {};
+            window.speechSynthesis.speak(utter);
+          } catch (e) {}
+        }
+        voiceBarTimer = setTimeout(() => {
+          if (bar) bar.classList.add('hidden');
+        }, Math.min(18000, Math.max(5000, text.length * 75)));
+      }
+
+      function generateConditionAlerts() {
+        const alerts = [];
+        const hasDiabetes = state.patient.chronic.some(c => c.includes('السكري'));
+        const hasBP = state.patient.chronic.some(c => c.includes('ضغط'));
+        const pendingMeds = state.reminders.filter(r => r.status === 'unanswered' || r.status === 'snoozed');
+        const latestHbA1c = state.labs.find(l => l.name.includes('HbA1c'));
+
+        if (hasDiabetes && pendingMeds.some(m => m.medName.includes('جلوكوفاج'))) {
+          alerts.push({
+            id: 'alert-dm',
+            level: 'teal',
+            title: 'تنبيه ذكي لحالة السكري',
+            message: 'لديك جرعة جلوكوفاج بانتظار التسجيل بعد الإفطار. يُنصح بقياس السكر بعد الأكل بساعتين.',
+            voiceText: 'تنبيه ذكي لحالة السكري: لديك جرعة جلوكوفاج بانتظار التسجيل بعد الإفطار، ويُنصح بقياس السكر بعد الأكل بساعتين.'
+          });
+        }
+        if (hasBP) {
+          alerts.push({
+            id: 'alert-bp',
+            level: 'blue',
+            title: 'متابعة ضغط الدم',
+            message: 'نظرًا لارتفاع ضغط الدم المسجل في ملفك، تأكد من الالتزام بموعد دواء كونكور صباحًا وتجنب الملح الزائد.',
+            voiceText: 'متابعة ضغط الدم: نظرًا لارتفاع ضغط الدم المسجل في ملفك، تأكد من الالتزام بموعد دواء كونكور صباحًا.'
+          });
+        }
+        if (latestHbA1c && latestHbA1c.value >= 6.5) {
+          alerts.push({
+            id: 'alert-lab',
+            level: 'amber',
+            title: 'ملاحظة على السكر التراكمي',
+            message: `آخر نتيجة للسكر التراكمي ${latestHbA1c.value}% (${latestHbA1c.status}). استمر على الخطة العلاجية وراجع الطبيب في موعدك.`,
+            voiceText: `ملاحظة على السكر التراكمي: آخر نتيجة هي ${latestHbA1c.value} في المئة، استمر على خطتك العلاجية وراجع الطبيب في موعدك.`
+          });
+        }
+        state.tasks.filter(t => !t.completed).forEach(t => {
+          alerts.push({
+            id: 'alert-' + t.id,
+            level: 'purple',
+            title: t.type === 'lab' ? 'تنبيه تحليل مطلوب' : 'تذكير موعد متابعة',
+            message: `${t.title} — الموعد: ${t.dueDate}. ${t.note}`,
+            voiceText: `تذكير: لديك ${t.title} في موعد ${t.dueDate}.`
+          });
+        });
+        return alerts;
+      }
+
+      function generatePageVoiceScript() {
+        const p = state.patient;
+        if (state.patientTab === 'home') {
+          const medLines = state.reminders.map(r => {
+            const st = r.status === 'taken' ? 'تم تناوله' : (r.status === 'snoozed' ? 'مؤجل لاحقًا' : (r.status === 'missed' ? 'لم تتناوله' : 'بانتظار تسجيلك'));
+            return `دواء ${r.medName} بجرعة ${r.dose} الساعة ${r.scheduledTime} (${r.instruction}) وحالته الآن: ${st}`;
+          }).join('، و');
+          const pendingCount = state.reminders.filter(r => r.status === 'unanswered' || r.status === 'snoozed').length;
+          const taskPart = state.tasks.filter(t => !t.completed).map(t => `${t.title} في ${t.dueDate}`).join('، ');
+          return `مرحبًا ${p.name}. في جدول اليوم لديك: ${medLines}. ${pendingCount > 0 ? 'هل تناولت الجرعات المتبقية؟' : 'أحسنت، سجلت جميع جرعاتك.'} ${taskPart ? 'كما لديك مهام قادمة: ' + taskPart : ''}`;
+        }
+        if (state.patientTab === 'record') {
+          const currentNames = state.medications.filter(m => m.status === 'current').map(m => `${m.name} ${m.dose}`).join('، ');
+          const latestLab = state.labs[0];
+          const labText = latestLab ? `وآخر تحليل مسجل هو ${latestLab.name} بنتيجة ${latestLab.value} ${latestLab.unit} بتاريخ ${latestLab.date}` : '';
+          return `ملخص الملف الطبي لـ ${p.name}، العمر ${p.age} عامًا. الأمراض المزمنة: ${p.chronic.join('، ')}. الحساسية المسجلة: ${p.allergies.join('، ')}. الأدوية الحالية هي: ${currentNames}. ${labText}.`;
+        }
+        if (state.patientTab === 'assistant') {
+          const last = [...state.assistantMessages].reverse().find(m => m.role === 'assistant');
+          return last ? last.text : 'المساعد الصحي جاهز لمساعدتك في فهم ملفك الطبي.';
+        }
+        if (state.patientTab === 'scan') {
+          return `أنت الآن في صفحة المسح الذكي. يمكنك إضافة روشتة طبية أو نتيجة تحليل بثلاث طرق: التصوير بالكاميرا أو اختيار مستند، أو الإملاء بالصوت، أو الكتابة اليدوية، ثم مراجعة البيانات قبل حفظها.`;
+        }
+        const fam = state.familyMembers[0];
+        return `صفحة الأسرة والأمان. ملفك مشفر محليًا على الهاتف. مشاركة الطبيب ${state.doctorAccess.doctorName} حاليًا ${state.doctorAccess.active ? 'مفعّلة لمدة ' + state.doctorAccess.duration : 'متوقفة'}. ومشاركة الأسرة مع ${fam.name} ${fam.enabled ? 'نشطة للمتابعة فقط' : 'موقوفة'}.`;
+      }
+
+      function recordOfflineOrSync(actionText) {
+        if (state.isOffline) {
+          state.pendingSyncCount += 1;
+          showToast(`تم الحفظ داخل جلسة النموذج المحلي (${actionText}) — لا توجد مزامنة سحابية`, 'warning');
+        } else {
+          state.lastSyncTime = 'الآن';
+        }
+      }
+
+      // ==================== RENDER CONTROLLERS ====================
+      function renderAll() {
+        updateHeaderAndLayout();
+        renderPatientApp();
+        renderDoctorInterface();
+        lucide.createIcons();
+      }
+
+      function updateHeaderAndLayout() {
+        const grid = document.getElementById('workspace-grid');
+        const pPanel = document.getElementById('patient-panel');
+        const dPanel = document.getElementById('doctor-panel');
+        const pPhone = document.getElementById('patient-phone');
+
+        // View tabs styling
+        document.querySelectorAll('.view-tab').forEach(b => {
+          b.classList.remove('bg-teal-600', 'text-white');
+          b.classList.add('text-slate-300');
+        });
+        const activeBtn = document.getElementById('btn-view-' + state.viewMode);
+        if (activeBtn) {
+          activeBtn.classList.add('bg-teal-600', 'text-white');
+          activeBtn.classList.remove('text-slate-300');
+        }
+
+        if (state.viewMode === 'patient') {
+          grid.className = 'grid grid-cols-1 gap-6 items-start';
+          pPanel.classList.remove('hidden');
+          dPanel.classList.add('hidden');
+        } else if (state.viewMode === 'doctor') {
+          grid.className = 'grid grid-cols-1 gap-6 items-start';
+          pPanel.classList.add('hidden');
+          dPanel.classList.remove('hidden');
+        } else {
+          grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start';
+          pPanel.classList.remove('hidden');
+          pPanel.classList.add('lg:col-span-5');
+          dPanel.classList.remove('hidden');
+          dPanel.classList.add('lg:col-span-7');
+        }
+        if (state.viewMode !== 'split') {
+          pPanel.classList.remove('lg:col-span-5');
+          dPanel.classList.remove('lg:col-span-7');
+        }
+
+        // Offline UI
+        const offBtn = document.getElementById('btn-toggle-offline');
+        const offDot = document.getElementById('offline-dot');
+        const offLbl = document.getElementById('offline-label');
+        const offBanner = document.getElementById('global-offline-banner');
+        const syncBadge = document.getElementById('pending-sync-badge');
+        const pSyncStatus = document.getElementById('patient-sync-status');
+
+        if (state.isOffline) {
+          offBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border-amber-500/40';
+          offDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          offLbl.textContent = 'بدون إنترنت (Offline)';
+          offBanner.classList.remove('hidden');
+          pSyncStatus.textContent = 'وضع محلي مشفر (بدون إنترنت)';
+          if (state.pendingSyncCount > 0) {
+            syncBadge.classList.remove('hidden');
+            syncBadge.textContent = `${state.pendingSyncCount} تعديل بانتظار المزامنة`;
+          } else {
+            syncBadge.classList.add('hidden');
+          }
+        } else {
+          offBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+          offDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          offLbl.textContent = 'متصل بالإنترنت';
+          offBanner.classList.add('hidden');
+          pSyncStatus.textContent = `ملف محلي محفوظ على الجهاز`;
+        }
+
+        // Elderly Mode UI
+        const elderlyBtn = document.getElementById('btn-toggle-elderly');
+        const elderlyText = document.getElementById('elderly-btn-text');
+        const elderlyBadge = document.getElementById('patient-elderly-badge');
+        if (state.elderlyMode) {
+          pPhone.classList.add('elderly-mode');
+          elderlyBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-amber-400 text-slate-950 border-amber-500';
+          elderlyText.textContent = 'إيقاف وضع كبار السن';
+          elderlyBadge.classList.remove('hidden');
+        } else {
+          pPhone.classList.remove('elderly-mode');
+          elderlyBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+          elderlyText.textContent = 'تفعيل وضع كبار السن';
+          elderlyBadge.classList.add('hidden');
+        }
+
+        // Patient nav active styling
+        document.querySelectorAll('.ptab-btn').forEach(btn => {
+          const active = btn.dataset.ptab === state.patientTab;
+          btn.className = `ptab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition ${active ? 'text-teal-700 bg-teal-50 font-bold' : 'text-slate-500 hover:bg-slate-50 font-semibold'} text-[11px]`;
+        });
+
+        // Doctor nav active styling
+        document.querySelectorAll('.dtab-btn').forEach(btn => {
+          const active = btn.dataset.dtab === state.doctorTab;
+          btn.className = `dtab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-blue-600 text-white shadow' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`;
+        });
+
+        // Doctor access badge
+        const docAccessBadge = document.getElementById('doc-access-badge');
+        if (state.doctorAccess.active) {
+          docAccessBadge.textContent = `صلاحية وصول نشطة (${state.doctorAccess.duration})`;
+          docAccessBadge.className = 'text-emerald-300 font-semibold';
+        } else {
+          docAccessBadge.textContent = 'تم إيقاف صلاحية الوصول من المريض';
+          docAccessBadge.className = 'text-rose-300 font-semibold';
+        }
+      }
+
+      // ==================== PATIENT APP RENDERER ====================
+      function renderPatientApp() {
+        const container = document.getElementById('patient-content');
+        if (state.patientTab === 'home') {
+          container.innerHTML = renderPatientHome();
+        } else if (state.patientTab === 'assistant') {
+          container.innerHTML = renderPatientAssistant();
+        } else if (state.patientTab === 'record') {
+          container.innerHTML = renderPatientRecord();
+        } else if (state.patientTab === 'scan') {
+          container.innerHTML = renderPatientScan();
+        } else if (state.patientTab === 'privacy') {
+          container.innerHTML = renderPatientPrivacy();
+        }
+        attachPatientListeners();
+        if (state.patientTab === 'record') {
+          renderPatientLabChart();
+        }
+      }
+
+      function renderPatientAssistant() {
+        const messages = state.assistantMessages.map(m => `<div class="flex ${m.role === 'user' ? 'justify-start' : 'justify-end'}"><div class="chat-bubble ${m.role === 'user' ? 'chat-user' : 'chat-assistant'}">${m.text}${m.source ? `<div class="mt-2 pt-2 border-t border-slate-200 text-[10px] text-slate-500">المصدر: ${m.source}</div>` : ''}</div></div>`).join('');
+        const prompts = ['لخّص لي آخر تقرير طبي','قارن نتائج السكر التراكمي عبر الوقت','ما الأدوية المسجلة حاليًا؟','اعرض لي آخر تقرير أشعة'];
+        return `
+          <div class="bg-gradient-to-l from-teal-800 to-teal-600 text-white rounded-2xl p-4 space-y-2 shadow-sm">
+            <div class="flex items-center gap-2"><div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center"><i data-lucide="brain-circuit" class="w-6 h-6"></i></div><div><h3 class="font-extrabold text-base">المساعد الصحي رفيق</h3><p class="text-[11px] text-teal-100">يفهم ملفك الطبي ويلخص المعلومات المسجلة</p></div></div>
+            <div class="flex flex-wrap gap-2 text-[10px]"><span class="bg-white/15 px-2 py-1 rounded-full">يعتمد على ملفك</span><span class="bg-white/15 px-2 py-1 rounded-full">يعرض مصادر المعلومات</span><span class="bg-white/15 px-2 py-1 rounded-full">لا يقدم تشخيصًا</span></div>
+          </div>
+          <div class="bg-slate-100 rounded-2xl p-3 space-y-3 min-h-[280px]" id="assistant-chat">${messages}</div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-3">
+            <h4 class="font-extrabold text-xs text-slate-800">جرّب تسأل رفيق</h4>
+            <div class="flex flex-wrap gap-1.5">${prompts.map((q,i)=>`<button data-assistant-prompt="${i}" class="text-[10px] font-bold border border-teal-200 text-teal-800 bg-teal-50 rounded-full px-2.5 py-1.5">${q}</button>`).join('')}</div>
+            <div class="flex gap-2"><input id="assistant-input" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs" placeholder="اكتب سؤالك عن ملفك الطبي..."/><button id="assistant-send" class="bg-teal-700 text-white rounded-xl px-3 py-2 text-xs font-bold"><i data-lucide="send" class="w-4 h-4"></i></button></div>
+            <div class="flex justify-between items-center"><p class="text-[10px] text-slate-500">محاكاة واجهة AI — لا يتم إرسال البيانات إلى نموذج فعلي.</p><button id="assistant-speak-last" class="text-[10px] text-teal-700 font-bold flex items-center gap-1"><i data-lucide="volume-2" class="w-3 h-3"></i> استمع لآخر إجابة</button></div>
+          </div>`;
+      }
+
+      function buildAssistantReply(question) {
+        const q = (question || '').toLowerCase();
+        if (q.includes('قارن') || q.includes('تراكمي') || q.includes('السكر')) {
+          const lab = state.labs.find(x => x.name.includes('HbA1c')) || state.labs[0];
+          if (!lab) return { text:'لا توجد نتائج تحليل مسجلة للمقارنة حتى الآن.', source:'ملف المريض المحلي' };
+          const hist = (lab.history || []).slice().sort((a,b)=>a.date.localeCompare(b.date));
+          const series = hist.map(x=>`${x.date}: ${x.value} ${lab.unit}`).join('، ');
+          return { text:`النتائج المسجلة لتحليل ${lab.name}: ${series}. هذه مقارنة رقمية للتواريخ والقيم الموجودة في الملف فقط، دون تفسير تشخيصي أو توصية علاجية.`, source:`${lab.sourceDoc} — آخر تحديث ${lab.date}` };
+        }
+        if (q.includes('دواء') || q.includes('أدوي')) {
+          const meds = state.medications.filter(m=>m.status==='current');
+          return { text: meds.length ? `الأدوية المسجلة حاليًا في ملفك: ${meds.map(m=>`${m.name}، ${m.dose}، ${m.frequency}، ${m.timing}`).join('؛ ')}. هذه قائمة بما هو مسجل وليست تعليمات جديدة. ارجع إلى وصفة الطبيب عند وجود أي اختلاف.` : 'لا توجد أدوية حالية مسجلة في الملف.', source:'قسم الأدوية — وصفات مسجلة ومعتمدة من الطبيب' };
+        }
+        if (q.includes('أشعة') || q.includes('الصدر')) {
+          const d = state.documents.find(x=>x.type==='أشعة');
+          return d ? { text:`آخر مستند أشعة مسجل هو «${d.name}» بتاريخ ${d.date}. الملخص المحفوظ: ${d.summary} ويمكن فتح المستند الأصلي من قائمة المستندات.`, source:`${d.source} — ${d.date}` } : { text:'لا يوجد تقرير أشعة مسجل حاليًا.', source:'قائمة المستندات المحلية' };
+        }
+        const latest = state.documents.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
+        return latest ? { text:`آخر مستند مسجل هو «${latest.name}» بتاريخ ${latest.date}. ${latest.summary} أستطيع أيضًا عرض التقرير الأصلي من قسم المستندات.`, source:`${latest.source} — ${latest.date}` } : { text:'لا توجد تقارير مسجلة في الملف حتى الآن.', source:'قائمة المستندات المحلية' };
+      }
+
+      function sendAssistantQuestion(question) {
+        const q = (question || '').trim(); if (!q) return;
+        state.assistantMessages.push({role:'user',text:q});
+        const reply = buildAssistantReply(q);
+        state.assistantMessages.push({role:'assistant',text:reply.text,source:reply.source});
+        renderPatientApp(); lucide.createIcons();
+        const chat = document.getElementById('assistant-chat'); if (chat) chat.scrollTop = chat.scrollHeight;
+      }
+
+      function renderPatientHome() {
+        const statusBadge = {
+          taken: '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">تم التناول</span>',
+          missed: '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">لم يتم التناول</span>',
+          snoozed: '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">مؤجل لاحقًا</span>',
+          unanswered: '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">بانتظار الاستجابة</span>',
+        };
+
+        const remindersHtml = state.reminders.map(rem => `
+          <div class="elderly-card bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-slate-900 text-sm">${rem.medName}</span>
+                  ${statusBadge[rem.status]}
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5">الجرعة: <strong>${rem.dose}</strong> • الموعد: <strong>${rem.scheduledTime}</strong></p>
+                <p class="text-xs text-teal-700 font-semibold mt-0.5">${rem.instruction}</p>
+              </div>
+              <button data-speak-rem="${rem.id}" title="تشغيل التذكير الصوتي" class="p-2 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 transition shrink-0">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-1">
+              <button data-rem-action="taken" data-rem-id="${rem.id}" class="py-2 px-2 rounded-xl text-xs font-bold border transition ${rem.status === 'taken' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">
+                نعم، تناولت
+              </button>
+              <button data-rem-action="snoozed" data-rem-id="${rem.id}" class="py-2 px-2 rounded-xl text-xs font-bold border transition ${rem.status === 'snoozed' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+                لاحقًا
+              </button>
+              <button data-rem-action="missed" data-rem-id="${rem.id}" class="py-2 px-2 rounded-xl text-xs font-bold border transition ${rem.status === 'missed' ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'}">
+                لم أتناول
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        const tasksHtml = state.tasks.map(t => `
+          <div class="elderly-card bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.type === 'lab' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}">
+                  ${t.type === 'lab' ? 'تحليل مطلوب' : 'موعد متابعة'}
+                </span>
+                <span class="text-xs text-slate-500 font-semibold">${t.dueDate}</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm">${t.title}</h4>
+              <p class="text-xs text-slate-600">${t.note}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-speak-text="${(t.title + '، الموعد ' + t.dueDate + '، ' + t.note).replace(/"/g, '&quot;')}" title="قراءة صوتية" class="p-2 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 transition">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+              <button data-complete-task="${t.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${t.completed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 text-white hover:bg-slate-700'}">
+              ${t.completed ? 'تم الإرفاق ✓' : (t.type === 'lab' ? 'إرفاق النتيجة' : 'تمت الزيارة')}
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        const aiAlerts = generateConditionAlerts();
+        const alertsHtml = aiAlerts.length ? `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4 text-teal-600"></i>
+                <span>تنبيهات ذكية مخصصة لحالتك</span>
+              </h4>
+            </div>
+            ${aiAlerts.map(al => `
+              <div class="elderly-card bg-white rounded-2xl p-3 border border-teal-200 shadow-sm flex items-start justify-between gap-2">
+                <div class="text-xs space-y-0.5">
+                  <div class="font-extrabold text-teal-900">${al.title}</div>
+                  <p class="text-slate-600">${al.message}</p>
+                </div>
+                <button data-speak-text="${al.voiceText.replace(/"/g, '&quot;')}" title="استماع للتنبيه" class="p-2 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 transition shrink-0">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="bg-gradient-to-l from-teal-700 to-teal-600 text-white rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-extrabold text-base">جدول اليوم العلاجي</h3>
+                <p class="text-xs text-teal-100 mt-0.5">التزامك مسجل ذاتيًا للمساعدة في المتابعة الطبية</p>
+              </div>
+              <div class="bg-white/20 px-3 py-1.5 rounded-xl text-center">
+                <div class="text-lg font-extrabold leading-none">${state.reminders.filter(r => r.status === 'taken').length}/${state.reminders.length}</div>
+                <div class="text-[10px] text-teal-100">جرعات اليوم</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-slate-800 text-sm">تذكيرات الأدوية</h4>
+              <span class="elderly-hide text-[11px] text-slate-500">محفوظة محليًا (تعمل بدون إنترنت)</span>
+            </div>
+            ${remindersHtml}
+          </div>
+
+          ${alertsHtml}
+
+          <div class="space-y-2.5">
+            <h4 class="font-extrabold text-slate-800 text-sm">التحاليل ومواعيد المتابعة</h4>
+            ${tasksHtml}
+          </div>
+        `;
+      }
+
+      function renderPatientRecord() {
+        const currentMeds = state.medications.filter(m => m.status === 'current');
+        const stoppedMeds = state.medications.filter(m => m.status === 'stopped');
+
+        const filterBtns = [
+          { id: 'all', label: 'الكل' },
+          { id: 'prescription', label: 'الروشتات' },
+          { id: 'lab', label: 'التحاليل' },
+          { id: 'visit', label: 'الزيارات' },
+          { id: 'radiology', label: 'الأشعة' },
+        ].map(f => `
+          <button data-rfilter="${f.id}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${state.recordFilter === f.id ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-600 border-slate-200'}">${f.label}</button>
+        `).join('');
+
+        const filteredTimeline = state.timeline.filter(t => state.recordFilter === 'all' || t.category === state.recordFilter);
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-extrabold text-slate-900 text-sm">البيانات الأساسية والحساسية</h3>
+              <div class="flex items-center gap-1.5">
+                <button data-speak-text="${('البيانات الأساسية لـ ' + state.patient.name + '، الأمراض المزمنة: ' + state.patient.chronic.join(' و ') + '، والحساسية المسجلة: ' + state.patient.allergies.join(' و ')).replace(/"/g, '&quot;')}" title="قراءة البيانات الأساسية" class="p-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 transition">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <button id="btn-add-manual-note" class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg hover:bg-teal-100 transition">+ إضافة قراءة</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${state.patient.chronic.map(c => `<span class="px-2 py-0.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">${c}</span>`).join('')}
+              ${state.patient.allergies.map(a => `<span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200">حساسية: ${a}</span>`).join('')}
+            </div>
+          </div>
+
+          <!-- Current vs Stopped Medications -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-slate-900 text-sm">الأدوية الحالية (${currentMeds.length})</h3>
+              <button data-speak-text="${('الأدوية الحالية هي: ' + currentMeds.map(m => m.name + ' ' + m.dose + ' ' + m.frequency + ' ' + m.timing).join('، و')).replace(/"/g, '&quot;')}" title="قراءة الأدوية الحالية" class="p-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 transition">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="space-y-2">
+              ${currentMeds.map(m => `
+                <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200 flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-sm text-slate-900">${m.name} — ${m.dose}</div>
+                    <div class="text-xs text-slate-600">${m.frequency} • ${m.timing} • المدة: ${m.duration}</div>
+                    <div class="text-[11px] text-teal-800 mt-0.5">المصدر: ${m.source} (${m.prescribedBy}) • منذ ${m.startDate}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <h4 class="font-bold text-slate-600 text-xs pt-1">الأدوية السابقة / المتوقفة (${stoppedMeds.length})</h4>
+            <div class="space-y-1.5">
+              ${stoppedMeds.map(m => `
+                <div class="p-2 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600">
+                  <span class="font-bold text-slate-800">${m.name} (${m.dose})</span> — توقف في ${m.endDate}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Lab Comparison Chart -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-slate-900 text-sm">تطور السكر التراكمي (HbA1c %)</h3>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full">تحسن مستمر</span>
+                <button data-speak-text="تطور السكر التراكمي في تحسن مستمر، انخفض من 8.1 في المئة إلى 6.9 في المئة." title="قراءة التحليل" class="p-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 transition">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <div class="relative h-40">
+              <canvas id="patient-lab-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between"><h3 class="font-extrabold text-slate-900 text-sm">المستندات الطبية المحفوظة</h3><button data-open-tab="scan" class="text-[11px] font-bold text-teal-700">+ إضافة مستند</button></div>
+            <div class="space-y-2">${state.documents.map(d=>`<div class="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="w-9 h-9 rounded-xl ${d.type==='أشعة'?'bg-blue-100 text-blue-700':'bg-purple-100 text-purple-700'} flex items-center justify-center"><i data-lucide="${d.type==='أشعة'?'scan':'file-text'}" class="w-4 h-4"></i></div><div class="flex-1 min-w-0"><div class="font-bold text-xs text-slate-900">${d.name}</div><div class="text-[10px] text-slate-500">${d.type} • ${d.date} • ${d.source}</div><div class="text-[11px] text-slate-600 mt-1">${d.summary}</div></div><button data-doc-detail="${d.id}" class="text-[10px] font-bold text-teal-700 shrink-0">التفاصيل</button></div>`).join('')}</div>
+            <div class="border-t border-slate-100 pt-3 space-y-2"><h4 class="font-bold text-xs text-slate-800">مقارنة نتائج التحاليل</h4><select id="compare-lab-a" class="w-full rounded-xl border border-slate-300 p-2 text-[11px]">${state.labs.map(l=>`<option value="${l.id}">${l.name}</option>`).join('')}</select><button id="btn-compare-labs" class="w-full rounded-xl bg-teal-700 text-white py-2 text-xs font-bold">عرض تطور النتائج عبر الوقت</button></div>
+          </div>
+
+          <!-- Chronological Medical Timeline -->
+          <div class="space-y-2.5">
+            <h3 class="font-extrabold text-slate-900 text-sm">السجل الزمني للرحلة العلاجية</h3>
+            <div class="flex flex-wrap gap-1.5">${filterBtns}</div>
+            <div class="space-y-2">
+              ${filteredTimeline.map(item => `
+                <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm">
+                  <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
+                    <span class="font-bold">${item.date}</span>
+                    <span class="bg-slate-100 px-2 py-0.5 rounded-full">${item.source}</span>
+                  </div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-sm text-slate-900">${item.title}</div>
+                      <p class="text-xs text-slate-600 mt-0.5">${item.detail}</p>
+                    </div>
+                    <button data-speak-text="${(item.date + '، ' + item.title + '، ' + item.detail).replace(/"/g, '&quot;')}" title="قراءة العنصر" class="p-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 transition shrink-0">
+                      <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderPatientScan() {
+        const mode = state.scanner.mode || 'prescription';
+        const isRx = mode === 'prescription';
+
+        const offlineWarning = state.isOffline ? `
+          <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 text-xs text-amber-900 space-y-1.5">
+            <div class="font-extrabold flex items-center gap-1.5">
+              <i data-lucide="wifi-off" class="w-4 h-4"></i>
+              <span>المعالجة الذكية غير مفعّلة في هذا النموذج</span>
+            </div>
+            <p>أنت في وضع عدم الاتصال. يمكنك استعراض الملف وإضافة بيانات تجريبية محليًا؛ لا يوجد اتصال بنموذج ذكاء اصطناعي فعلي.</p>
+          </div>
+        ` : '';
+
+        let draftHtml = '';
+        if (state.scanner.extractedDraft) {
+          const d = state.scanner.extractedDraft;
+          if (d.kind === 'prescription') {
+            draftHtml = `
+              <div class="bg-white rounded-2xl p-4 border-2 border-teal-500 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">نتائج استخراج AI — للمراجعة الإلزامية</span>
+                </div>
+                <p class="text-[11px] text-slate-500">يرجى مراجعة اسم الدواء والجرعة وتعديل أي حقل غير دقيق قبل الحفظ:</p>
+                <div class="space-y-2 text-xs">
+                  <div>
+                    <label class="font-bold text-slate-700 block mb-1">اسم الدواء</label>
+                    <input id="scan-med-name" type="text" value="${d.medName}" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="font-bold text-slate-700 block mb-1">الجرعة</label>
+                      <input id="scan-med-dose" type="text" value="${d.dose}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                    </div>
+                    <div>
+                      <label class="font-bold text-slate-700 block mb-1">عدد المرات</label>
+                      <input id="scan-med-freq" type="text" value="${d.frequency}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="font-bold text-slate-700 block mb-1">التوقيت</label>
+                      <input id="scan-med-timing" type="text" value="${d.timing}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                    </div>
+                    <div>
+                      <label class="font-bold text-slate-700 block mb-1">المدة</label>
+                      <input id="scan-med-dur" type="text" value="${d.duration}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button id="btn-confirm-scan" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-bold py-2.5 rounded-xl text-xs transition">تأكيد وحفظ في الملف</button>
+                  <button id="btn-cancel-scan" class="px-3 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-xs">إلغاء</button>
+                </div>
+              </div>
+            `;
+          } else {
+            draftHtml = `
+              <div class="bg-white rounded-2xl p-4 border-2 border-purple-500 shadow-sm space-y-3">
+                <span class="text-xs font-extrabold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full">نتائج تحليل مستخرج — للمراجعة</span>
+                <div class="space-y-2 text-xs">
+                  <div>
+                    <label class="font-bold text-slate-700 block mb-1">اسم الفحص</label>
+                    <input id="scan-lab-name" type="text" value="${d.labName}" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="font-bold text-slate-700 block mb-1">القيمة الرقمية</label>
+                      <input id="scan-lab-val" type="number" step="0.1" value="${d.value}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                    </div>
+                    <div>
+                      <label class="font-bold text-slate-700 block mb-1">الوحدة</label>
+                      <input id="scan-lab-unit" type="text" value="${d.unit}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="font-bold text-slate-700 block mb-1">النطاق المرجعي</label>
+                    <input id="scan-lab-ref" type="text" value="${d.refRange}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                  </div>
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button id="btn-confirm-scan" class="flex-1 bg-purple-700 hover:bg-purple-800 text-white font-bold py-2.5 rounded-xl text-xs transition">تأكيد وحفظ التحليل</button>
+                  <button id="btn-cancel-scan" class="px-3 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-xs">إلغاء</button>
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-slate-900 text-sm">المسح الذكي وإضافة المستندات</h3>
+                <p class="text-[11px] text-slate-500">أضف مستندًا طبيًا للمراجعة والتنظيم داخل الملف المحلي</p>
+              </div>
+              <button data-speak-text="في المسح الذكي يمكنك اختيار روشتة طبية أو تحليل طبي، ثم التصوير بالكاميرا، أو الإملاء بالصوت، أو الكتابة اليدوية." title="شرح صوتي" class="p-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 transition shrink-0">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Type Switcher: Prescription vs Lab -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button data-scan-mode="prescription" class="py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${isRx ? 'bg-teal-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>روشتة طبية</span>
+              </button>
+              <button data-scan-mode="lab" class="py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${!isRx ? 'bg-purple-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                <i data-lucide="flask-conical" class="w-4 h-4"></i>
+                <span>تحليل طبي</span>
+              </button>
+            </div>
+
+            ${offlineWarning}
+
+            <!-- 3 Input Methods: Camera, Voice, Manual -->
+            <div class="grid grid-cols-3 gap-2">
+              <button id="btn-scan-camera" class="p-2.5 rounded-xl border ${isRx ? 'border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-900' : 'border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-900'} text-[11px] font-bold flex flex-col items-center gap-1.5 transition">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+                <span>فتح الكاميرا</span>
+              </button>
+              <button id="btn-scan-voice" class="p-2.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-[11px] font-bold flex flex-col items-center gap-1.5 transition ${state.isOffline ? 'opacity-50 pointer-events-none' : ''}">
+                <i data-lucide="mic" class="w-5 h-5 text-blue-700"></i>
+                <span>إملاء بالصوت</span>
+              </button>
+              <button id="btn-scan-manual" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-[11px] font-bold flex flex-col items-center gap-1.5 transition">
+                <i data-lucide="keyboard" class="w-5 h-5 text-slate-700"></i>
+                <span>كتابة يدوية</span>
+              </button>
+            </div>
+
+            <label class="block w-full text-center py-2.5 px-3 rounded-xl border border-dashed border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer transition">
+              <input id="input-upload-doc" type="file" accept="image/*,.pdf" capture="environment" class="hidden" />
+              <span>أو اختر صورة / مستند من جهازك</span>
+            </label>
+          </div>
+          ${draftHtml}
+        `;
+      }
+
+      function renderPatientPrivacy() {
+        const fam = state.familyMembers[0];
+        return `
+          <!-- Local-first privacy -->
+          <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm space-y-3">
+            <div class="flex items-center gap-2"><div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="smartphone" class="w-5 h-5"></i></div><div class="flex-1"><h3 class="font-extrabold text-slate-900 text-sm">خصوصية محلية أولًا</h3><p class="text-[11px] text-slate-500">تصميم النموذج الأولي يفترض حفظ الملف الطبي على جهاز المريض.</p></div></div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]"><div class="bg-emerald-50 rounded-xl p-2 text-emerald-900"><strong>التخزين:</strong><br>محلي على الجهاز</div><div class="bg-emerald-50 rounded-xl p-2 text-emerald-900"><strong>التحكم:</strong><br>بموافقة المريض</div><div class="bg-slate-50 rounded-xl p-2 text-slate-700"><strong>النموذج:</strong><br>محاكاة فقط</div><div class="bg-slate-50 rounded-xl p-2 text-slate-700"><strong>الاتصال:</strong><br>لا يوجد خادم طبي فعلي</div></div>
+            <p class="text-[10px] text-slate-500">هذه واجهة توضيحية وليست إثباتًا لتشفير فعلي. التشفير الحقيقي يتطلب تطبيقًا أصليًا ومخزن مفاتيح آمنًا.</p>
+          </div>
+
+          <!-- Doctor Access Control -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-slate-900 text-sm">مشاركة الملف مع الطبيب</h3>
+              <div class="flex items-center gap-1.5">
+                <button data-speak-text="${('مشاركة الملف مع ' + state.doctorAccess.doctorName + ' حاليًا ' + (state.doctorAccess.active ? 'مفعلة لمدة ' + state.doctorAccess.duration : 'متوقفة')).replace(/"/g, '&quot;')}" title="قراءة" class="p-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 transition">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <button id="btn-toggle-doc-access" class="px-2.5 py-1 rounded-full text-xs font-bold transition ${state.doctorAccess.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${state.doctorAccess.active ? 'مفعّلة (إلغاء)' : 'متوقفة (تفعيل)'}
+                </button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600">الطبيب المصرح له: <strong>${state.doctorAccess.doctorName}</strong></p>
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">مدة صلاحية الوصول:</span>
+              <select id="select-doc-duration" class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold">
+                <option value="24 ساعة" ${state.doctorAccess.duration === '24 ساعة' ? 'selected' : ''}>24 ساعة</option>
+                <option value="7 أيام" ${state.doctorAccess.duration === '7 أيام' ? 'selected' : ''}>7 أيام</option>
+                <option value="زيارة واحدة" ${state.doctorAccess.duration === 'زيارة واحدة' ? 'selected' : ''}>زيارة واحدة</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Family Sharing -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-extrabold text-slate-900 text-sm">مشاركة الأسرة: ${fam.name} (${fam.relation})</h3>
+                <p class="text-[11px] text-slate-500">صلاحية متابعة فقط — لا يمكنها تعديل تعليمات الطبيب</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button data-speak-text="${('مشاركة الأسرة مع ' + fam.name + ' حاليًا ' + (fam.enabled ? 'نشطة للمتابعة فقط دون تعديل تعليمات الطبيب' : 'موقوفة')).replace(/"/g, '&quot;')}" title="قراءة" class="p-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 transition">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <button id="btn-toggle-fam" class="px-2.5 py-1 rounded-full text-xs font-bold ${fam.enabled ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-600'}">
+                  ${fam.enabled ? 'نشط' : 'موقوف'}
+                </button>
+              </div>
+            </div>
+            <div class="space-y-1.5 text-xs ${fam.enabled ? '' : 'opacity-40 pointer-events-none'}">
+              <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50">
+                <span>الاطلاع على جدول الأدوية</span>
+                <input type="checkbox" data-fam-perm="schedule" ${fam.perms.schedule ? 'checked' : ''} class="accent-teal-600 w-4 h-4" />
+              </label>
+              <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50">
+                <span>متابعة التذكيرات والاستجابات</span>
+                <input type="checkbox" data-fam-perm="reminders" ${fam.perms.reminders ? 'checked' : ''} class="accent-teal-600 w-4 h-4" />
+              </label>
+              <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50">
+                <span>معرفة المواعيد القادمة</span>
+                <input type="checkbox" data-fam-perm="appointments" ${fam.perms.appointments ? 'checked' : ''} class="accent-teal-600 w-4 h-4" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Audit Log -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
+            <h3 class="font-extrabold text-slate-900 text-sm">سجل الوصول والمشاركة</h3>
+            <div class="space-y-1.5">
+              ${state.auditLog.slice(0, 5).map(log => `
+                <div class="text-[11px] p-2 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="flex justify-between font-bold text-slate-700">
+                    <span>${log.actor}</span>
+                    <span class="text-slate-400">${log.time}</span>
+                  </div>
+                  <div class="text-slate-600">${log.action}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // ==================== DOCTOR INTERFACE RENDERER ====================
+      function renderDoctorInterface() {
+        const container = document.getElementById('doctor-content');
+        if (!state.doctorAccess.active) {
+          container.innerHTML = `
+            <div class="bg-rose-50 border border-rose-200 rounded-3xl p-8 text-center space-y-3">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                <i data-lucide="shield-off" class="w-7 h-7"></i>
+              </div>
+              <h3 class="font-extrabold text-lg text-rose-900">تم إلغاء صلاحية الوصول من قِبل المريض</h3>
+              <p class="text-sm text-rose-700 max-w-md mx-auto">احترامًا لخصوصية البيانات الطبية، لا يمكن عرض ملف المريض إلا بعد إعادة تفعيل الموافقة من تطبيق المريض (تبويب الأسرة والأمان).</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.doctorTab === 'summary') {
+          container.innerHTML = renderDoctorSummary();
+        } else if (state.doctorTab === 'instruct') {
+          container.innerHTML = renderDoctorInstruct();
+        } else if (state.doctorTab === 'adherence') {
+          container.innerHTML = renderDoctorAdherence();
+        } else if (state.doctorTab === 'documents') {
+          container.innerHTML = renderDoctorDocuments();
+        }
+        attachDoctorListeners();
+        if (state.doctorTab === 'adherence') {
+          renderDoctorCharts();
+        }
+      }
+
+      function renderDoctorSummary() {
+        const currentMeds = state.medications.filter(m => m.status === 'current');
+        const stoppedMeds = state.medications.filter(m => m.status === 'stopped');
+        const totalAdh = state.adherenceStats.taken + state.adherenceStats.missed + state.adherenceStats.snoozed;
+        const adhPct = totalAdh ? Math.round((state.adherenceStats.taken / totalAdh) * 100) : 0;
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-2xl p-4">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="zap" class="w-5 h-5 text-blue-700"></i>
+              <div>
+                <h3 class="font-extrabold text-blue-950 text-sm sm:text-base">ملخص 30 ثانية للحالة الصحية</h3>
+                <p class="text-xs text-blue-800">نظرة أولية سريعة مع إمكانية التحقق من أي معلومة من مصدرها الأصلي</p>
+              </div>
+            </div>
+            <button id="btn-go-instruct" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">+ إضافة تعليمات جديدة</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Chronic & Allergies -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+              <h4 class="font-extrabold text-slate-900 text-sm">التاريخ المرضي والحساسية</h4>
+              <div class="space-y-2 text-xs">
+                <div>
+                  <span class="text-slate-500 font-semibold">الأمراض المزمنة:</span>
+                  <div class="flex flex-wrap gap-1.5 mt-1">
+                    ${state.patient.chronic.map(c => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-800">${c}</span>`).join('')}
+                  </div>
+                </div>
+                <div>
+                  <span class="text-rose-700 font-bold">الحساسية المسجلة:</span>
+                  <div class="mt-1 p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-extrabold">
+                    تحذير: ${state.patient.allergies.join('، ')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Adherence Snapshot -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+              <h4 class="font-extrabold text-slate-900 text-sm">مؤشر الالتزام بالعلاج (إقرار ذاتي)</h4>
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center font-extrabold text-xl text-emerald-700">${adhPct}%</div>
+                <div class="text-xs text-slate-600 space-y-1">
+                  <div>جرعات مسجل تناولها: <strong class="text-emerald-700">${state.adherenceStats.taken}</strong></div>
+                  <div>جرعات مسجل عدم تناولها: <strong class="text-rose-700">${state.adherenceStats.missed}</strong></div>
+                  <div>تنبيهات بدون استجابة: <strong class="text-slate-800">${state.adherenceStats.unanswered}</strong> (لا تعني بالضرورة عدم التناول)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Current Medications -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <h4 class="font-extrabold text-slate-900 text-sm">الأدوية الحالية والسابقة</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${currentMeds.map(m => `
+                <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-2">
+                  <div class="text-xs">
+                    <div class="font-extrabold text-slate-900">${m.name} (${m.dose})</div>
+                    <div class="text-slate-600 mt-0.5">${m.frequency} • ${m.timing}</div>
+                  </div>
+                  <button data-view-source="${m.id}" class="text-[11px] font-bold text-blue-700 hover:underline shrink-0">عرض المصدر</button>
+                </div>
+              `).join('')}
+            </div>
+            <div class="text-xs text-slate-500">أدوية سابقة ذات صلة: ${stoppedMeds.map(m => `${m.name} (توقف ${m.endDate})`).join('، ')}</div>
+          </div>
+
+          <!-- Latest Labs -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <h4 class="font-extrabold text-slate-900 text-sm">آخر التحاليل والتغيرات</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${state.labs.map(lab => `
+                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="text-xs">
+                    <div class="font-extrabold text-slate-900">${lab.name}</div>
+                    <div class="text-slate-600 mt-0.5">النتيجة: <strong class="text-slate-900">${lab.value} ${lab.unit}</strong> (${lab.date})</div>
+                    <div class="text-[11px] text-slate-500">المرجعي: ${lab.refRange}</div>
+                  </div>
+                  <button data-view-lab-source="${lab.id}" class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 shrink-0">التقرير الأصلي</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDoctorInstruct() {
+        const draft = state.doctorDraft;
+        let parsedHtml = '';
+
+        if (draft.parsedPlan) {
+          const p = draft.parsedPlan;
+          const clarifyBox = draft.needsClarification.length > 0 ? `
+            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs text-amber-950 space-y-1">
+              <div class="font-extrabold flex items-center gap-1.5">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
+                <span>الـ AI Agent يطلب توضيحًا قبل الاعتماد (لن يخمن النظام):</span>
+              </div>
+              <ul class="list-disc list-inside space-y-0.5">
+                ${draft.needsClarification.map(msg => `<li>${msg}</li>`).join('')}
+              </ul>
+            </div>
+          ` : '';
+
+          parsedHtml = `
+            <div class="bg-white rounded-2xl p-4 border-2 border-blue-600 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <h4 class="font-extrabold text-blue-950 text-sm">مراجعة الخطة المستخرجة (مسودة — غير معتمدة بعد)</h4>
+                <span class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">بانتظار اعتماد الطبيب</span>
+              </div>
+              ${clarifyBox}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">اسم الدواء</label>
+                  <input id="doc-plan-med" type="text" value="${p.medName}" placeholder="اكتب اسم الدواء..." class="w-full rounded-xl border ${!p.medName ? 'border-amber-400 bg-amber-50' : 'border-slate-300'} px-3 py-2 font-bold" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">الجرعة</label>
+                  <input id="doc-plan-dose" type="text" value="${p.dose}" placeholder="مثال: 500 ملجم" class="w-full rounded-xl border ${!p.dose ? 'border-amber-400 bg-amber-50' : 'border-slate-300'} px-3 py-2" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">عدد المرات</label>
+                  <input id="doc-plan-freq" type="text" value="${p.frequency}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">توقيت التناول</label>
+                  <input id="doc-plan-timing" type="text" value="${p.timing}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">مدة العلاج</label>
+                  <input id="doc-plan-dur" type="text" value="${p.duration}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">تحليل / فحص مطلوب</label>
+                  <input id="doc-plan-lab" type="text" value="${p.labOrder}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">موعد التحليل</label>
+                  <input id="doc-plan-lab-date" type="text" value="${p.labDue}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">موعد المتابعة</label>
+                  <input id="doc-plan-followup" type="text" value="${p.followUp}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <p class="text-[11px] text-slate-500">لن تصل أي تعليمات لهاتف المريض إلا بعد الضغط على زر التأكيد والاعتماد.</p>
+                <button id="btn-approve-plan" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow transition flex items-center gap-1.5">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span>تأكيد واعتماد الخطة وإرسالها للمريض</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <!-- Voice AI Agent Box -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="relative">
+                  <button id="btn-doc-mic" class="w-11 h-11 rounded-2xl ${draft.isListening ? 'bg-rose-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-700'} flex items-center justify-center transition relative z-10">
+                    <i data-lucide="mic" class="w-5 h-5"></i>
+                  </button>
+                  ${draft.isListening ? '<span class="absolute inset-0 rounded-2xl bg-rose-500 mic-pulse"></span>' : ''}
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">الإدخال الصوتي الذكي (AI Agent)</h3>
+                  <p class="text-xs text-slate-500">أملِ تعليماتك باللغة الطبيعية، وسيقوم الوكيل بتنظيمها وعرضها لاعتمادك</p>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-preset-voice="full" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg transition">مثال كامل (روشتة + تحليل)</button>
+                <button data-preset-voice="ambiguous" class="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1.5 rounded-lg transition">مثال ناقص (يختبر عدم التخمين)</button>
+              </div>
+            </div>
+
+            <textarea id="doc-voice-textarea" rows="3" class="w-full rounded-2xl border border-slate-300 p-3 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="مثال: يأخذ المريض دواء فيتامين د 1000 وحدة مرة يوميًا بعد الغداء لمدة شهر، ويعمل تحليل كالسيوم بعد 15 يوم...">${draft.inputText}</textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">دور الوكيل: الاستخراج والتنظيم فقط — القرار الطبي بيد الطبيب</span>
+              <button id="btn-run-ai-agent" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
+                <span>تحليل وتنظيم بالـ AI Agent</span>
+              </button>
+            </div>
+          </div>
+
+          ${parsedHtml}
+        `;
+      }
+
+      function renderDoctorDocuments() {
+        return `<div class="bg-blue-50 border border-blue-200 rounded-2xl p-4"><div class="flex items-center gap-2"><i data-lucide="file-lock-2" class="w-5 h-5 text-blue-700"></i><div><h3 class="font-extrabold text-sm text-blue-950">مستندات المريض</h3><p class="text-[11px] text-blue-800">عرض تجريبي للمستندات التي أضافها الطبيب بعد موافقة المريض.</p></div></div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3"><label class="block text-xs font-bold text-slate-700">إضافة مستند للمريض<input id="doctor-doc-file" type="file" accept="image/*,.pdf" class="block w-full mt-2 text-xs border border-dashed border-slate-300 rounded-xl p-3" /></label><div class="grid grid-cols-2 gap-2"><select id="doctor-doc-type" class="border border-slate-300 rounded-xl p-2 text-xs"><option>تحليل</option><option>أشعة</option><option>روشتة</option><option>تقرير طبي</option></select><input id="doctor-doc-date" type="date" value="2026-12-10" class="border border-slate-300 rounded-xl p-2 text-xs" /></div><input id="doctor-doc-summary" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs" placeholder="ملخص محتوى المستند (للمراجعة)"/><button id="doctor-add-document" class="w-full bg-blue-700 hover:bg-blue-800 text-white rounded-xl py-2.5 text-xs font-bold">إضافة إلى ملف المريض</button><p class="text-[10px] text-slate-500">النموذج يحفظ بيانات تجريبية داخل ذاكرة الصفحة فقط؛ لا يتم رفع الملف إلى خادم.</p></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2"><h4 class="font-extrabold text-sm">المستندات الموجودة</h4>${state.documents.map(d=>`<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="flex justify-between gap-2"><strong class="text-xs">${d.name}</strong><span class="text-[10px] text-slate-500">${d.date}</span></div><p class="text-[11px] text-slate-600 mt-1">${d.type} • ${d.source}</p><p class="text-[11px] text-slate-700 mt-1">${d.summary}</p><span class="inline-block mt-2 text-[10px] rounded-full bg-emerald-100 text-emerald-800 px-2 py-1">${d.status}</span></div>`).join('')}</div>`;
+      }
+
+      function renderDoctorAdherence() {
+        return `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
+              <h4 class="font-extrabold text-slate-900 text-sm">توزيع استجابات المريض للتذكيرات</h4>
+              <p class="text-[11px] text-slate-500">يمثل إقرارًا ذاتيًا من المريض، مع التمييز بين عدم الرد وعدم التناول</p>
+              <div class="relative h-56">
+                <canvas id="doc-adherence-chart"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
+              <h4 class="font-extrabold text-slate-900 text-sm">مقارنة تطور التحاليل (HbA1c & Hb)</h4>
+              <p class="text-[11px] text-slate-500">مرتبة زمنيًا من أحدث 3 قياسات</p>
+              <div class="relative h-56">
+                <canvas id="doc-labs-chart"></canvas>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // ==================== CHARTS ====================
+      function destroyChart(id) {
+        if (chartInstances[id]) {
+          chartInstances[id].destroy();
+          delete chartInstances[id];
+        }
+      }
+
+      function renderPatientLabChart() {
+        const canvas = document.getElementById('patient-lab-chart');
+        if (!canvas || typeof Chart === 'undefined') return;
+        destroyChart('patient-lab');
+        const hba1c = state.labs[0].history;
+        chartInstances['patient-lab'] = new Chart(canvas, {
+          type: 'line',
+          data: {
+            labels: hba1c.map(h => h.date),
+            datasets: [{
+              label: 'HbA1c (%)',
+              data: hba1c.map(h => h.value),
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13, 148, 136, 0.12)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 5,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { min: 5, max: 9 } }
+          }
+        });
+      }
+
+      function renderDoctorCharts() {
+        if (typeof Chart === 'undefined') return;
+        const c1 = document.getElementById('doc-adherence-chart');
+        if (c1) {
+          destroyChart('doc-adh');
+          const s = state.adherenceStats;
+          chartInstances['doc-adh'] = new Chart(c1, {
+            type: 'doughnut',
+            data: {
+              labels: ['تم التناول', 'لم يتم التناول', 'مؤجل', 'بدون استجابة'],
+              datasets: [{
+                data: [s.taken, s.missed, s.snoozed, s.unanswered],
+                backgroundColor: ['#10b981', '#ef4444', '#f59e0b', '#94a3b8'],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom' } }
+            }
+          });
+        }
+        const c2 = document.getElementById('doc-labs-chart');
+        if (c2) {
+          destroyChart('doc-labs');
+          const hba1c = state.labs[0].history;
+          const hb = state.labs[1].history;
+          chartInstances['doc-labs'] = new Chart(c2, {
+            type: 'line',
+            data: {
+              labels: hba1c.map(h => h.date),
+              datasets: [
+                {
+                  label: 'HbA1c (%)',
+                  data: hba1c.map(h => h.value),
+                  borderColor: '#2563eb',
+                  tension: 0.3
+                },
+                {
+                  label: 'الهيموجلوبين (g/dL)',
+                  data: hb.map(h => h.value),
+                  borderColor: '#0d9488',
+                  tension: 0.3
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom' } }
+            }
+          });
+        }
+      }
+
+      // ==================== AI AGENT PARSER (SIMULATED NLP) ====================
+      function parseDoctorInstruction(text) {
+        const clean = (text || '').trim();
+        let medName = '';
+        let dose = '';
+        let frequency = 'مرة يوميًا';
+        let timing = 'بعد الأكل';
+        let duration = '7 أيام';
+        let labOrder = '';
+        let labDue = '';
+        let followUp = 'بعد ظهور النتيجة';
+
+        // Extract medication & dose heuristics
+        if (clean.includes('أوجمنتين')) medName = 'أوجمنتين (Augmentin)';
+        else if (clean.includes('فيتامين د')) medName = 'فيتامين د (Vitamin D3)';
+        else if (clean.includes('جلوكوفاج')) medName = 'جلوكوفاج (Glucophage)';
+        else if (clean.includes('أموكسيسيلين')) medName = 'أموكسيسيلين';
+
+        const doseMatch = clean.match(/(\d+\s*(?:ملجم|مجم|جم|وحدة))/);
+        if (doseMatch) dose = doseMatch[1];
+
+        if (clean.includes('مرتين')) frequency = 'مرتين يوميًا';
+        else if (clean.includes('ثلاث مرات')) frequency = '3 مرات يوميًا';
+        else if (clean.includes('كل 12')) frequency = 'كل 12 ساعة';
+
+        if (clean.includes('قبل الأكل') || clean.includes('قبل الطعام')) timing = 'قبل الطعام';
+        else if (clean.includes('بعد الأكل') || clean.includes('بعد الغداء')) timing = 'بعد الطعام';
+
+        if (clean.includes('أسبوع') || clean.includes('سبعة أيام')) duration = '7 أيام';
+        else if (clean.includes('5 أيام') || clean.includes('خمسة أيام')) duration = '5 أيام';
+        else if (clean.includes('شهر')) duration = '30 يومًا';
+
+        if (clean.includes('صورة دم')) {
+          labOrder = 'تحليل صورة دم كاملة (CBC)';
+          labDue = clean.includes('15') ? 'بعد 15 يومًا' : 'خلال أسبوع';
+        } else if (clean.includes('كالسيوم')) {
+          labOrder = 'تحليل كالسيوم في الدم';
+          labDue = clean.includes('15') ? 'بعد 15 يومًا' : 'خلال أسبوع';
+        }
+
+        const clarifications = [];
+        if (!medName) clarifications.push('لم يذكر اسم الدواء بوضوح (مثال: "الدواء ده"). يرجى كتابة اسم الدواء.');
+        if (!dose) clarifications.push('الجرعة غير محددة (مثال: 500 ملجم أو 1 جم). يرجى تحديد الجرعة.');
+
+        state.doctorDraft.parsedPlan = {
+          medName, dose, frequency, timing, duration, labOrder, labDue, followUp
+        };
+        state.doctorDraft.needsClarification = clarifications;
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      function attachPatientListeners() {
+        // Assistant chat and quick prompts
+        const sendBtn = document.getElementById('assistant-send');
+        const assistantInput = document.getElementById('assistant-input');
+        if (sendBtn && assistantInput) {
+          sendBtn.addEventListener('click', () => sendAssistantQuestion(assistantInput.value));
+          assistantInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendAssistantQuestion(assistantInput.value); });
+        }
+        document.querySelectorAll('[data-assistant-prompt]').forEach(btn => btn.addEventListener('click', () => {
+          const qs = ['لخّص لي آخر تقرير طبي','قارن نتائج السكر التراكمي عبر الوقت','ما الأدوية المسجلة حاليًا؟','اعرض لي آخر تقرير أشعة'];
+          sendAssistantQuestion(qs[Number(btn.dataset.assistantPrompt)]);
+        }));
+        const speakLast = document.getElementById('assistant-speak-last');
+        if (speakLast) speakLast.addEventListener('click', () => { const last=[...state.assistantMessages].reverse().find(m=>m.role==='assistant'); if(last) speakArabic(last.text); });
+        document.querySelectorAll('[data-open-tab]').forEach(btn => btn.addEventListener('click',()=>{state.patientTab=btn.dataset.openTab;renderAll();}));
+        document.querySelectorAll('[data-doc-detail]').forEach(btn=>btn.addEventListener('click',()=>{
+          const d=state.documents.find(x=>x.id===btn.dataset.docDetail); if(!d)return;
+          openModal('تفاصيل المستند',`<div class="space-y-2 text-xs"><div class="rounded-xl bg-slate-100 p-3 font-extrabold">${d.name}</div><p><strong>النوع:</strong> ${d.type}</p><p><strong>التاريخ:</strong> ${d.date}</p><p><strong>المصدر:</strong> ${d.source}</p><p><strong>أضيف بواسطة:</strong> ${d.owner}</p><p><strong>الملخص:</strong> ${d.summary}</p><p class="text-slate-500">عرض توضيحي: المستند الأصلي غير مرفق في هذه البيانات التجريبية.</p></div>`);
+        }));
+        const compareBtn=document.getElementById('btn-compare-labs');
+        if(compareBtn) compareBtn.addEventListener('click',()=>{
+          const a=state.labs.find(x=>x.id===document.getElementById('compare-lab-a').value);
+          if(!a)return;
+          const points=(a.history||[]).slice().sort((x,y)=>x.date.localeCompare(y.date));
+          openModal('تطور نتائج التحليل عبر الوقت',`<div class="rounded-xl bg-slate-50 p-3"><p class="font-bold text-sm">${a.name}</p><p class="text-[11px] text-slate-500">الوحدة: ${a.unit} • النطاق المرجعي المسجل: ${a.refRange}</p><div class="mt-3 space-y-2">${points.map((x,i)=>`<div class="flex items-center justify-between text-xs border-b border-slate-200 pb-2"><span>${x.date}</span><strong>${x.value} ${a.unit}</strong></div>`).join('')}</div></div><p class="text-[11px] text-slate-600">هذه مقارنة زمنية لنتائج الفحص نفسه كما وردت في الملف. لا تمثل المقارنة تشخيصًا أو توصية علاجية.</p>`);
+        });
+        // Reminder actions
+        document.querySelectorAll('[data-rem-action]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.remId;
+            const action = btn.dataset.remAction;
+            const rem = state.reminders.find(r => r.id === id);
+            if (!rem) return;
+            const prev = rem.status;
+            if (prev !== action) {
+              if (prev in state.adherenceStats && state.adherenceStats[prev] > 0) {
+                state.adherenceStats[prev] -= 1;
+              }
+              state.adherenceStats[action] += 1;
+              rem.status = action;
+              rem.respondedAt = 'الآن';
+              recordOfflineOrSync('تسجيل استجابة الدواء');
+              if (action === 'taken') showToast(`تم تسجيل تناول ${rem.medName}`, 'success');
+              else if (action === 'snoozed') showToast(`تم تأجيل تذكير ${rem.medName}`, 'warning');
+              else showToast(`تم تسجيل عدم تناول ${rem.medName}`, 'info');
+              renderAll();
+            }
+          });
+        });
+
+        // Speak reminder
+        document.querySelectorAll('[data-speak-rem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const rem = state.reminders.find(r => r.id === btn.dataset.speakRem);
+            if (rem) {
+              speakArabic(`حان الآن موعد تناول دواء ${rem.medName} بجرعة ${rem.dose} حسب تعليمات الطبيب، يُرجى تناوله ${rem.instruction}`);
+            }
+          });
+        });
+
+        // Complete task
+        document.querySelectorAll('[data-complete-task]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = state.tasks.find(x => x.id === btn.dataset.completeTask);
+            if (t && !t.completed) {
+              t.completed = true;
+              state.timeline.unshift({
+                id: 'tl-' + Date.now(),
+                category: t.type === 'lab' ? 'lab' : 'visit',
+                date: '2026-12-10',
+                title: t.type === 'lab' ? `تم إرفاق نتيجة: ${t.title}` : `تمت: ${t.title}`,
+                detail: 'مرتبط بتعليمات الطبيب المعتمدة.',
+                source: 'مضاف من المريض',
+                docRef: null
+              });
+              recordOfflineOrSync('تحديث مهمة متابعة');
+              showToast('تم تحديث المهمة وربطها بالملف الطبي', 'success');
+              renderAll();
+            }
+          });
+        });
+
+        // Record filter
+        document.querySelectorAll('[data-rfilter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.recordFilter = btn.dataset.rfilter;
+            renderPatientApp();
+            lucide.createIcons();
+          });
+        });
+
+        // Add manual note
+        const addNoteBtn = document.getElementById('btn-add-manual-note');
+        if (addNoteBtn) {
+          addNoteBtn.addEventListener('click', () => {
+            openModal('إضافة قراءة أو ملاحظة طبية يدويًا', `
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">العنوان (مثال: قياس السكر الصائم)</label>
+                  <input id="manual-title" type="text" value="قياس السكر الصائم: 118 mg/dL" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">التفاصيل</label>
+                  <textarea id="manual-detail" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2">تم القياس صباحًا قبل الإفطار.</textarea>
+                </div>
+                <button id="btn-save-manual" class="w-full py-2.5 rounded-xl bg-teal-700 text-white font-bold">حفظ في الملف الطبي</button>
+              </div>
+            `);
+            document.getElementById('btn-save-manual').addEventListener('click', () => {
+              const title = document.getElementById('manual-title').value.trim();
+              const detail = document.getElementById('manual-detail').value.trim();
+              if (!title) return;
+              state.timeline.unshift({
+                id: 'tl-' + Date.now(),
+                category: 'lab',
+                date: '2026-12-10',
+                title,
+                detail: detail || 'قراءة مسجلة ذاتيًا',
+                source: 'مضاف من المريض',
+                docRef: null
+              });
+              recordOfflineOrSync('إضافة قراءة يدوية');
+              closeModal();
+              showToast('تمت إضافة القراءة إلى الملف الطبي', 'success');
+              renderAll();
+            });
+          });
+        }
+
+        // Generic speaker buttons across all cards
+        document.querySelectorAll('[data-speak-text]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            speakArabic(btn.dataset.speakText);
+          });
+        });
+
+        // Scanner mode switcher
+        document.querySelectorAll('[data-scan-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.scanner.mode = btn.dataset.scanMode;
+            state.scanner.extractedDraft = null;
+            renderPatientApp();
+            lucide.createIcons();
+          });
+        });
+
+        // 1) Camera capture simulation modal
+        const camBtn = document.getElementById('btn-scan-camera');
+        if (camBtn) {
+          camBtn.addEventListener('click', () => {
+            const isRx = state.scanner.mode === 'prescription';
+            openModal(isRx ? 'تصوير روشتة طبية بالكاميرا' : 'تصوير تقرير تحليل بالكاميرا', `
+              <div class="space-y-4 text-center">
+                <div class="relative bg-slate-900 rounded-2xl h-52 flex flex-col items-center justify-center text-white overflow-hidden border-2 border-teal-500">
+                  <div class="absolute inset-4 border-2 border-dashed border-teal-400/70 rounded-xl pointer-events-none"></div>
+                  <i data-lucide="camera" class="w-10 h-10 text-teal-400 mb-2"></i>
+                  <p class="text-xs font-bold text-slate-200 px-6">${isRx ? 'ضع الروشتة داخل الإطار المحدد لالتقاطها بوضوح' : 'ضع ورقة التحليل داخل الإطار المحدد'}</p>
+                </div>
+                <button id="btn-capture-now" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs transition">
+                  التقاط الصورة وتحليلها بالـ AI
+                </button>
+              </div>
+            `);
+            document.getElementById('btn-capture-now').addEventListener('click', () => {
+              closeModal();
+              if (state.isOffline) {
+                showToast('تم حفظ الصورة محليًا لحين عودة الإنترنت لمعالجتها بالـ AI', 'warning');
+                return;
+              }
+              state.scanner.extractedDraft = isRx ? {
+                kind: 'prescription',
+                medName: 'بانادول إكسترا (Panadol Extra)',
+                dose: '500 ملجم',
+                frequency: 'عند اللزوم (حتى 3 مرات)',
+                timing: 'بعد الطعام',
+                duration: '5 أيام'
+              } : {
+                kind: 'lab',
+                labName: 'تحليل وظائف الكلى (Creatinine)',
+                value: 0.9,
+                unit: 'mg/dL',
+                refRange: '0.7 - 1.3 mg/dL'
+              };
+              showToast('تمت محاكاة استخراج البيانات — راجعها قبل الحفظ', 'success');
+              renderPatientApp();
+              lucide.createIcons();
+            });
+          });
+        }
+
+        // 2) Voice dictation modal for patient scan
+        const voiceScanBtn = document.getElementById('btn-scan-voice');
+        if (voiceScanBtn) {
+          voiceScanBtn.addEventListener('click', () => {
+            const isRx = state.scanner.mode === 'prescription';
+            const sampleText = isRx
+              ? 'أوجمنتين 1 جم مرتين يوميًا بعد الأكل لمدة 7 أيام'
+              : 'تحليل السكر التراكمي HbA1c النتيجة 6.8 في المئة';
+            openModal(isRx ? 'إملاء الروشتة بالصوت' : 'إملاء نتيجة التحليل بالصوت', `
+              <div class="space-y-3 text-xs">
+                <div class="flex items-center justify-center py-2">
+                  <button id="btn-patient-mic-rec" class="w-16 h-16 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-lg transition">
+                    <i data-lucide="mic" class="w-7 h-7"></i>
+                  </button>
+                </div>
+                <p id="mic-rec-status" class="text-center font-bold text-slate-600">اضغط على المايك للتحدث أو عدّل النص التالي:</p>
+                <textarea id="patient-voice-input" rows="3" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs">${sampleText}</textarea>
+                <button id="btn-parse-patient-voice" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">تحويل الكلام إلى بيانات منظمة</button>
+              </div>
+            `);
+            document.getElementById('btn-patient-mic-rec').addEventListener('click', () => {
+              const stEl = document.getElementById('mic-rec-status');
+              const ta = document.getElementById('patient-voice-input');
+              const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+              if (SpeechRec) {
+                try {
+                  const rec = new SpeechRec();
+                  rec.lang = 'ar-EG';
+                  stEl.textContent = 'جاري الاستماع لصوتك... تحدث الآن';
+                  rec.onresult = (ev) => {
+                    if (ev.results[0]) ta.value = ev.results[0][0].transcript;
+                    stEl.textContent = 'تم تسجيل صوتك بنجاح!';
+                  };
+                  rec.onerror = () => { stEl.textContent = 'تم استخدام النص التجريبي — يمكنك تعديله يدويًا'; };
+                  rec.start();
+                  return;
+                } catch (e) {}
+              }
+              stEl.textContent = 'تم تسجيل المثال الصوتي — يمكنك تعديله ثم الضغط على تحويل';
+            });
+            document.getElementById('btn-parse-patient-voice').addEventListener('click', () => {
+              const txt = document.getElementById('patient-voice-input').value.trim();
+              closeModal();
+              if (isRx) {
+                const doseM = txt.match(/(\d+\s*(?:ملجم|مجم|جم|وحدة))/);
+                state.scanner.extractedDraft = {
+                  kind: 'prescription',
+                  medName: txt.includes('أوجمنتين') ? 'أوجمنتين (Augmentin)' : (txt.split(' ')[0] || 'دواء مملوء صوتيًا'),
+                  dose: doseM ? doseM[1] : '500 ملجم',
+                  frequency: txt.includes('مرتين') ? 'مرتين يوميًا' : 'مرة يوميًا',
+                  timing: txt.includes('قبل') ? 'قبل الطعام' : 'بعد الطعام',
+                  duration: txt.includes('7') ? '7 أيام' : '5 أيام'
+                };
+              } else {
+                const numM = txt.match(/(\d+(?:\.\d+)?)/);
+                state.scanner.extractedDraft = {
+                  kind: 'lab',
+                  labName: txt.includes('التراكمي') ? 'السكر التراكمي (HbA1c)' : 'تحليل مضاف بالصوت',
+                  value: numM ? parseFloat(numM[1]) : 6.8,
+                  unit: txt.includes('المئة') || txt.includes('%') ? '%' : 'mg/dL',
+                  refRange: '4.0 - 5.6 %'
+                };
+              }
+              showToast('تم تحويل كلامك إلى حقول منظمة — راجعها قبل الحفظ', 'success');
+              renderPatientApp();
+              lucide.createIcons();
+            });
+          });
+        }
+
+        // 3) Manual entry form directly
+        const manualScanBtn = document.getElementById('btn-scan-manual');
+        if (manualScanBtn) {
+          manualScanBtn.addEventListener('click', () => {
+            const isRx = state.scanner.mode === 'prescription';
+            state.scanner.extractedDraft = isRx ? {
+              kind: 'prescription',
+              medName: '',
+              dose: '',
+              frequency: 'مرة يوميًا',
+              timing: 'بعد الطعام',
+              duration: '7 أيام'
+            } : {
+              kind: 'lab',
+              labName: '',
+              value: '',
+              unit: 'mg/dL',
+              refRange: ''
+            };
+            renderPatientApp();
+            lucide.createIcons();
+          });
+        }
+
+        const uploadDoc = document.getElementById('input-upload-doc');
+        if (uploadDoc) {
+          uploadDoc.addEventListener('change', (e) => {
+            if (!e.target.files || !e.target.files[0]) return;
+            if (state.isOffline) {
+              showToast('تم اختيار الملف محليًا؛ استخراج البيانات هنا محاكاة فقط ولا يتم تشغيل نموذج AI فعلي.', 'warning');
+            }
+            state.scanner.extractedDraft = {
+              kind: 'prescription',
+              medName: 'دواء مستخرج من الصورة المرفوعة',
+              dose: '500 ملجم',
+              frequency: 'مرتين يوميًا',
+              timing: 'بعد الأكل',
+              duration: '7 أيام'
+            };
+            showToast(`تم اختيار "${e.target.files[0].name}" — بيانات الاستخراج المعروضة تجريبية وتحتاج مراجعة`, 'success');
+            renderPatientApp();
+            lucide.createIcons();
+          });
+        }
+
+        const confirmScan = document.getElementById('btn-confirm-scan');
+        if (confirmScan) {
+          confirmScan.addEventListener('click', () => {
+            const d = state.scanner.extractedDraft;
+            if (d.kind === 'prescription') {
+              const name = document.getElementById('scan-med-name').value.trim();
+              const dose = document.getElementById('scan-med-dose').value.trim();
+              const freq = document.getElementById('scan-med-freq').value.trim();
+              const timing = document.getElementById('scan-med-timing').value.trim();
+              const dur = document.getElementById('scan-med-dur').value.trim();
+              const newId = 'med-' + Date.now();
+              state.medications.unshift({
+                id: newId, name, dose, frequency: freq, timing, duration: dur,
+                status: 'current', startDate: '2026-12-10', endDate: null,
+                source: 'مضاف من المريض (مسح ذكي)', prescribedBy: 'مراجعة المريض'
+              });
+              state.timeline.unshift({
+                id: 'tl-' + Date.now(), category: 'prescription', date: '2026-12-10',
+                title: `روشتة ممسوحة: ${name}`, detail: `${dose} — ${freq} (${timing})`,
+                source: 'مضاف من المريض (مسح ذكي)', docRef: newId
+              });
+            } else {
+              const labName = document.getElementById('scan-lab-name').value.trim();
+              const val = parseFloat(document.getElementById('scan-lab-val').value) || 0;
+              const unit = document.getElementById('scan-lab-unit').value.trim();
+              const refRange = document.getElementById('scan-lab-ref').value.trim();
+              state.labs.unshift({
+                id: 'lab-' + Date.now(), name: labName, value: val, unit, refRange,
+                date: '2026-12-10', status: 'مضاف حديثًا',
+                history: [{ date: '2026-12-10', value: val }],
+                sourceDoc: 'تقرير ممسوح بالذكاء الاصطناعي'
+              });
+              state.timeline.unshift({
+                id: 'tl-' + Date.now(), category: 'lab', date: '2026-12-10',
+                title: `تحليل: ${labName} (${val} ${unit})`, detail: `النطاق المرجعي: ${refRange}`,
+                source: 'مضاف من المريض (مسح ذكي)', docRef: null
+              });
+            }
+            state.documents.unshift({
+              id: 'doc-' + Date.now(),
+              name: d.kind === 'prescription' ? `روشتة: ${d.medName || 'مستند طبي'}` : `تحليل: ${d.labName || 'نتيجة تحليل'}`,
+              type: d.kind === 'prescription' ? 'روشتة' : 'تحليل',
+              date: '2026-12-10',
+              source: 'إضافة تجريبية من تطبيق المريض',
+              summary: d.kind === 'prescription' ? `${d.medName} — ${d.dose} — ${d.frequency} — ${d.timing}` : `${d.labName}: ${d.value} ${d.unit}؛ النطاق المرجعي: ${d.refRange}`,
+              status: 'بانتظار مراجعة الطبيب', owner: state.patient.name
+            });
+            state.scanner.extractedDraft = null;
+            state.patientTab = 'record';
+            showToast('تمت مراجعة البيانات وحفظها في الملف الطبي بنجاح', 'success');
+            renderAll();
+          });
+        }
+
+        const cancelScan = document.getElementById('btn-cancel-scan');
+        if (cancelScan) {
+          cancelScan.addEventListener('click', () => {
+            state.scanner.extractedDraft = null;
+            renderPatientApp();
+            lucide.createIcons();
+          });
+        }
+
+        // Privacy & Family Sharing listeners
+        const cloudBackupBtn = document.getElementById('btn-cloud-backup');
+        if (cloudBackupBtn) {
+          cloudBackupBtn.addEventListener('click', () => {
+            if (state.isOffline) return;
+            state.lastSyncTime = 'الآن';
+            showToast('تم إنشاء نسخة احتياطية مشفرة بنجاح (Zero-Knowledge)', 'success');
+            renderAll();
+          });
+        }
+
+        const docAccessBtn = document.getElementById('btn-toggle-doc-access');
+        if (docAccessBtn) {
+          docAccessBtn.addEventListener('click', () => {
+            state.doctorAccess.active = !state.doctorAccess.active;
+            state.auditLog.unshift({
+              time: 'الآن',
+              actor: state.patient.name,
+              action: state.doctorAccess.active ? 'أعاد تفعيل صلاحية وصول الطبيب' : 'ألغى صلاحية وصول الطبيب فورًا'
+            });
+            showToast(state.doctorAccess.active ? 'تم تفعيل مشاركة الملف مع الطبيب' : 'تم إلغاء صلاحية الطبيب فورًا', state.doctorAccess.active ? 'success' : 'warning');
+            renderAll();
+          });
+        }
+
+        const docDuration = document.getElementById('select-doc-duration');
+        if (docDuration) {
+          docDuration.addEventListener('change', (e) => {
+            state.doctorAccess.duration = e.target.value;
+            showToast(`تم تحديث مدة صلاحية الطبيب إلى: ${e.target.value}`, 'info');
+            renderAll();
+          });
+        }
+
+        const famToggle = document.getElementById('btn-toggle-fam');
+        if (famToggle) {
+          famToggle.addEventListener('click', () => {
+            state.familyMembers[0].enabled = !state.familyMembers[0].enabled;
+            showToast(state.familyMembers[0].enabled ? 'تم تفعيل مشاركة الأسرة' : 'تم إيقاف مشاركة الأسرة', 'info');
+            renderAll();
+          });
+        }
+
+        document.querySelectorAll('[data-fam-perm]').forEach(chk => {
+          chk.addEventListener('change', (e) => {
+            state.familyMembers[0].perms[e.target.dataset.famPerm] = e.target.checked;
+            showToast('تم تحديث صلاحيات الأسرة', 'info');
+          });
+        });
+      }
+
+      function attachDoctorListeners() {
+        const addDocBtn=document.getElementById('doctor-add-document');
+        if(addDocBtn) addDocBtn.addEventListener('click',()=>{
+          const file=document.getElementById('doctor-doc-file').files[0];
+          const type=document.getElementById('doctor-doc-type').value;
+          const date=document.getElementById('doctor-doc-date').value || '2026-12-10';
+          const summary=document.getElementById('doctor-doc-summary').value.trim();
+          if(!file){showToast('اختر مستندًا أولًا','warning');return;}
+          const name=file.name.replace(/</g,'&lt;');
+          state.documents.unshift({id:'doc-'+Date.now(),name,type,date,source:'تمت إضافته من واجهة الطبيب',summary:summary || 'لم يُضف ملخص بعد؛ يحتاج مراجعة الطبيب.',status:'بانتظار المراجعة',owner:state.doctorAccess.doctorName});
+          state.timeline.unshift({id:'tl-'+Date.now(),category:type==='أشعة'?'radiology':type==='روشتة'?'prescription':'lab',date,title:`إضافة ${type}: ${name}`,detail:summary || 'مستند مضاف من الطبيب.',source:'واجهة الطبيب — محاكاة محلية',docRef:null});
+          recordOfflineOrSync('إضافة مستند طبي'); showToast('تمت إضافة بيانات المستند إلى النموذج التجريبي','success'); renderAll();
+        });
+        const goInstruct = document.getElementById('btn-go-instruct');
+        if (goInstruct) {
+          goInstruct.addEventListener('click', () => {
+            state.doctorTab = 'instruct';
+            renderAll();
+          });
+        }
+
+        // Source verification modals
+        document.querySelectorAll('[data-view-source]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const m = state.medications.find(x => x.id === btn.dataset.viewSource);
+            if (!m) return;
+            openModal('المصدر الأصلي للدواء', `
+              <div class="space-y-2 text-xs">
+                <div class="p-3 rounded-xl bg-slate-100 font-bold text-slate-900">${m.name} — ${m.dose}</div>
+                <p><strong>التعليمات:</strong> ${m.frequency} (${m.timing})</p>
+                <p><strong>تاريخ البدء:</strong> ${m.startDate}</p>
+                <p><strong>الطبيب المُعتمد:</strong> ${m.prescribedBy}</p>
+                <p><strong>حالة المصدر:</strong> ${m.source}</p>
+              </div>
+            `);
+          });
+        });
+
+        document.querySelectorAll('[data-view-lab-source]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const lab = state.labs.find(x => x.id === btn.dataset.viewLabSource);
+            if (!lab) return;
+            openModal('تقرير التحليل الأصلي', `
+              <div class="space-y-2 text-xs">
+                <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 font-bold text-purple-950">${lab.sourceDoc}</div>
+                <p><strong>الفحص:</strong> ${lab.name}</p>
+                <p><strong>النتيجة:</strong> ${lab.value} ${lab.unit}</p>
+                <p><strong>النطاق المرجعي:</strong> ${lab.refRange}</p>
+                <p><strong>التاريخ:</strong> ${lab.date}</p>
+              </div>
+            `);
+          });
+        });
+
+        // Doctor Voice AI Agent
+        const micBtn = document.getElementById('btn-doc-mic');
+        if (micBtn) {
+          micBtn.addEventListener('click', () => {
+            state.doctorDraft.isListening = !state.doctorDraft.isListening;
+            if (state.doctorDraft.isListening) {
+              showToast('جاري الاستماع لإملاء الطبيب... (محاكاة)', 'info');
+              setTimeout(() => {
+                state.doctorDraft.isListening = false;
+                const ta = document.getElementById('doc-voice-textarea');
+                if (ta) state.doctorDraft.inputText = ta.value;
+                parseDoctorInstruction(state.doctorDraft.inputText);
+                renderAll();
+              }, 1100);
+            } else {
+              renderAll();
+            }
+          });
+        }
+
+        document.querySelectorAll('[data-preset-voice]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const kind = btn.dataset.presetVoice;
+            if (kind === 'full') {
+              state.doctorDraft.inputText = 'يأخذ المريض فيتامين د 1000 وحدة مرتين يوميًا بعد الأكل لمدة أسبوع، وبعد 15 يوم يعمل تحليل صورة دم، ويراجعني بعد ظهور النتيجة.';
+            } else {
+              state.doctorDraft.inputText = 'الدواء ده مرتين يوميًا بعد الأكل لمدة أسبوع، وبعد 15 يوم يعمل تحليل صورة دم، ويراجعني بعد ظهور النتيجة.';
+            }
+            parseDoctorInstruction(state.doctorDraft.inputText);
+            renderAll();
+          });
+        });
+
+        const runAiBtn = document.getElementById('btn-run-ai-agent');
+        if (runAiBtn) {
+          runAiBtn.addEventListener('click', () => {
+            const ta = document.getElementById('doc-voice-textarea');
+            state.doctorDraft.inputText = ta ? ta.value : '';
+            parseDoctorInstruction(state.doctorDraft.inputText);
+            showToast('قام الـ AI Agent بتحليل النص وتنظيم الخطة للمراجعة', 'info');
+            renderAll();
+          });
+        }
+
+        const approveBtn = document.getElementById('btn-approve-plan');
+        if (approveBtn) {
+          approveBtn.addEventListener('click', () => {
+            const medName = document.getElementById('doc-plan-med').value.trim();
+            const dose = document.getElementById('doc-plan-dose').value.trim();
+            const frequency = document.getElementById('doc-plan-freq').value.trim();
+            const timing = document.getElementById('doc-plan-timing').value.trim();
+            const duration = document.getElementById('doc-plan-dur').value.trim();
+            const labOrder = document.getElementById('doc-plan-lab').value.trim();
+            const labDue = document.getElementById('doc-plan-lab-date').value.trim();
+            const followUp = document.getElementById('doc-plan-followup').value.trim();
+
+            if (!medName || !dose) {
+              showToast('يرجى تحديد اسم الدواء والجرعة قبل الاعتماد', 'warning');
+              return;
+            }
+
+            const newMedId = 'med-' + Date.now();
+            state.medications.unshift({
+              id: newMedId,
+              name: medName,
+              dose,
+              frequency,
+              timing,
+              duration,
+              status: 'current',
+              startDate: '2026-12-10',
+              endDate: null,
+              source: 'معتمد من الطبيب',
+              prescribedBy: state.doctorAccess.doctorName,
+            });
+
+            state.reminders.unshift({
+              id: 'rem-' + Date.now(),
+              medId: newMedId,
+              medName,
+              dose,
+              scheduledTime: '02:30 م',
+              instruction: `${timing} (${duration})`,
+              status: 'unanswered',
+              respondedAt: null,
+              audioCached: true,
+            });
+            state.adherenceStats.unanswered += 1;
+
+            if (labOrder) {
+              state.tasks.unshift({
+                id: 'task-' + Date.now(),
+                type: 'lab',
+                title: labOrder,
+                dueDate: labDue || 'بعد 15 يومًا',
+                note: `مطلوب من ${state.doctorAccess.doctorName} — المتابعة: ${followUp}`,
+                completed: false,
+                linkedDoc: null
+              });
+            }
+
+            state.timeline.unshift({
+              id: 'tl-' + Date.now(),
+              category: 'prescription',
+              date: '2026-12-10',
+              title: `خطة علاج معتمدة: ${medName}`,
+              detail: `${dose} • ${frequency} • ${timing} لمدة ${duration}${labOrder ? ' + ' + labOrder : ''}`,
+              source: 'معتمد من الطبيب',
+              docRef: newMedId
+            });
+
+            state.auditLog.unshift({
+              time: 'الآن',
+              actor: state.doctorAccess.doctorName,
+              action: `اعتمدت خطة علاج جديدة (${medName}) وأرسلتها لتطبيق المريض`
+            });
+
+            state.doctorDraft.parsedPlan = null;
+            state.doctorDraft.needsClarification = [];
+            showToast('تم اعتماد الخطة وإرسالها فورًا لتطبيق المريض وجدول التذكيرات!', 'success');
+            renderAll();
+          });
+        }
+      }
+
+      // ==================== GLOBAL TOP CONTROLS ====================
+      document.getElementById('btn-view-patient').addEventListener('click', () => { state.viewMode = 'patient'; renderAll(); });
+      document.getElementById('btn-view-doctor').addEventListener('click', () => { state.viewMode = 'doctor'; renderAll(); });
+      document.getElementById('btn-view-split').addEventListener('click', () => { state.viewMode = 'split'; renderAll(); });
+
+      document.getElementById('btn-toggle-offline').addEventListener('click', () => {
+        state.isOffline = !state.isOffline;
+        if (!state.isOffline && state.pendingSyncCount > 0) {
+          showToast(`عادت الشبكة. بيانات النموذج تظل محلية ولا توجد مزامنة تلقائية`, 'success');
+          state.pendingSyncCount = 0;
+          state.lastSyncTime = 'الآن';
+        } else if (state.isOffline) {
+          showToast('تم تفعيل محاكاة عدم الاتصال (البيانات التجريبية محلية)', 'warning');
+        }
+        renderAll();
+      });
+
+      document.getElementById('btn-toggle-elderly').addEventListener('click', () => {
+        state.elderlyMode = !state.elderlyMode;
+        showToast(state.elderlyMode ? 'تم تفعيل وضع كبار السن (خطوط وأزرار كبيرة)' : 'تم العودة للوضع القياسي', 'info');
+        renderAll();
+      });
+
+      document.getElementById('btn-sim-reminder').addEventListener('click', () => {
+        const rem = state.reminders.find(r => r.status === 'unanswered') || state.reminders[0];
+        if (!rem) return;
+        openModal('تنبيه دوائي ذكي', `
+          <div class="text-center space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-full bg-teal-100 text-teal-700 flex items-center justify-center">
+              <i data-lucide="bell-ring" class="w-8 h-8"></i>
+            </div>
+            <div>
+              <h4 class="font-extrabold text-lg text-slate-900">حان الآن موعد دواء ${rem.medName}</h4>
+              <p class="text-sm text-slate-600 mt-1">الجرعة: <strong>${rem.dose}</strong> • يُرجى تناوله <strong>${rem.instruction}</strong></p>
+            </div>
+            <button id="modal-speak-btn" class="w-full py-2.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 font-bold text-xs flex items-center justify-center gap-2">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+              <span>استماع للتذكير الصوتي</span>
+            </button>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-m-act="taken" class="py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">نعم، تناولت</button>
+              <button data-m-act="snoozed" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">لاحقًا</button>
+              <button data-m-act="missed" class="py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">لم أتناول</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('modal-speak-btn').addEventListener('click', () => {
+          speakArabic(`حان الآن موعد تناول دواء ${rem.medName}، يُرجى تناوله ${rem.instruction}`);
+        });
+        document.querySelectorAll('[data-m-act]').forEach(b => {
+          b.addEventListener('click', () => {
+            const act = b.dataset.mAct;
+            if (rem.status !== act) {
+              if (state.adherenceStats[rem.status] > 0) state.adherenceStats[rem.status] -= 1;
+              state.adherenceStats[act] += 1;
+              rem.status = act;
+              recordOfflineOrSync('استجابة للتنبيه');
+            }
+            closeModal();
+            showToast('تم تسجيل استجابتك في سجل الالتزام', 'success');
+            renderAll();
+          });
+        });
+      });
+
+      document.getElementById('btn-patient-voice-summary').addEventListener('click', () => {
+        speakArabic(generatePageVoiceScript());
+      });
+      document.getElementById('btn-stop-voice').addEventListener('click', stopVoice);
+
+      document.querySelectorAll('.ptab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.patientTab = btn.dataset.ptab;
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.dtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.doctorTab = btn.dataset.dtab;
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        state = getInitialState();
+        showToast('تمت إعادة ضبط البيانات التجريبية', 'info');
+        renderAll();
+      });
+
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('modal-backdrop')) closeModal();
+      });
+
+      // Boot
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
